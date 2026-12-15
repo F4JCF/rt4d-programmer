@@ -89,7 +89,7 @@ python main.py
 
 The interface is available in French, English, Spanish, Italian and German (menu **Help → Langue / Language**, applied on restart; the system language by default). Each language is a JSON file in `rt4dprog/lang/` (`{"_name": "Español", "strings": {"texte français": "traducción"}}`): French is the key, and a missing text stays in French.
 
-To add a language: copy `rt4dprog/lang/en.json` to `xx.json`, translate the values and change `_name`; it appears in the menu by itself. In the code, every displayed text is written `tr("texte français")` (`N_("…")` for data translated at display time). `python tools/i18n_keys.py` lists the missing texts (`--update` adds them to each file, to be translated). The exercise report (HTML), the KML/GPX exports and the radio's menu names stay in French.
+To add a language: copy `rt4dprog/lang/en.json` to `xx.json`, translate the values and change `_name`; it appears in the menu by itself. In the code, every displayed text is written `tr("texte français")` (`N_("…")` for data translated at display time). `python tools/i18n_keys.py` lists the missing texts (`--update` adds them to each file, to be translated). The CSV files (channels, contacts) keep French keys so that they stay interchangeable between languages; in the Radio settings tab the radio's own French label is shown in the tooltip.
 
 The executables are built by GitHub Actions (`.github/workflows/build.yml`) on every push to `main`. Publishing is automatic: when the version number in `rt4dprog/__init__.py` changes, the `vX.Y.Z` tag and the release are created with the Windows and Linux zips.
 

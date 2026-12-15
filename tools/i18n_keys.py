@@ -8,6 +8,7 @@ import ast
 import glob
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -20,6 +21,12 @@ def keys() -> list[str]:
             if (isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ("tr", "N_")
                     and n.args and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str)):
                 out[n.args[0].value] = None
+    sys.path.insert(0, ROOT)
+    from rt4dprog.radio_menu import RADIO_FIELDS      # libellés du poste, traduits à l'affichage
+    for _, _, label, _, _, choices in RADIO_FIELDS:
+        for t in (label, *choices):
+            if re.search("[A-Za-zÀ-ÿ]{2}", t) and not re.fullmatch(r"[0-9.: KMms-]+|[0-9A-Za-z .-]*MHz|DTMF-\d+", t):
+                out[t] = None
     return list(out)
 
 

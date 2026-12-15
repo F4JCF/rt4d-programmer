@@ -1180,11 +1180,12 @@ class RadioMenuTab(BaseTab):
         for menu, num, label, zone, off, choices in self.fields:
             w = QComboBox()
             w.setMaxVisibleItems(20)
-            w.addItems(choices)
-            w.setToolTip(tr('Menu {0}, entrée n°{1} — octet {2} des réglages{3}').format(tr(menu), num, off, '' if zone == 'cfg' else ' n°2'))
+            w.addItems([tr(c) for c in choices])        # libellés du poste traduits (indices inchangés)
+            w.setToolTip(tr('Menu {0}, entrée n°{1} — octet {2} des réglages{3}').format(tr(menu), num, off, '' if zone == 'cfg' else ' n°2')
+                         + ("\n" + tr("Libellé du poste : {0}").format(label) if tr(label) != label else ""))
             w.currentIndexChanged.connect(self.save)
             self.widgets[(zone, off)] = w
-            forms[menu].addRow(f"{num:02d}  {label}", w)
+            forms[menu].addRow(f"{num:02d}  {tr(label)}", w)
 
     def refresh(self):
         if not self.cp:
