@@ -72,7 +72,7 @@ jobs:
           --collect-submodules serial.tools
           --collect-data certifi
           main.py
-      - name: Compilation PyInstaller (macOS : application .app)
+      - name: Compilation PyInstaller (macOS, application .app)
         if: runner.os == 'macOS'
         run: |
           # icône .icns à partir de icon.png
