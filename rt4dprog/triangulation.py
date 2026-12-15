@@ -2,6 +2,7 @@
 des relèvements, carte (fond OpenStreetMap facultatif), export KML et CSV."""
 
 from __future__ import annotations
+from .i18n import tr
 
 import csv
 import math
@@ -18,14 +19,14 @@ from PySide6.QtWidgets import (QCheckBox, QDialog, QDoubleSpinBox, QFileDialog, 
 from . import __version__
 from . import geo
 
-COLS = ["Position", "Azimut (°)", "Niveau (dBm)", "Note"]
+COLS = [tr("Position"), tr("Azimut (°)"), tr("Niveau (dBm)"), tr("Note")]
 COLORS = ["#d62728", "#1f77b4", "#2ca02c", "#9467bd", "#ff7f0e", "#8c564b", "#e377c2", "#17becf"]
 TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 
-HELP = ("Recopiez ici les relevés du carnet du mode SATER (touche # de la radio) : la position "
+HELP = (tr("Recopiez ici les relevés du carnet du mode SATER (touche # de la radio) : la position "
         "(ligne du bas, ou un locator) et l'azimut. Dès deux relevés, le point où les relèvements se "
         "croisent est calculé. Azimut lu sur une boussole : indiquez la déclinaison magnétique "
-        "(environ +3° est dans les Alpes-Maritimes).")
+        "(environ +3° est dans les Alpes-Maritimes)."))
 
 
 class TileLoader(QObject):
@@ -106,7 +107,7 @@ class MapView(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         p.fillRect(self.rect(), QColor("#eef2e6"))
         if not self.stations:
-            p.drawText(self.rect(), Qt.AlignCenter, "Saisissez au moins un relevé\n(position et azimut)")
+            p.drawText(self.rect(), Qt.AlignCenter, tr("Saisissez au moins un relevé\n(position et azimut)"))
             return
         pts, far = self._frame()
         W, H = self.width(), self.height()
@@ -163,18 +164,18 @@ class MapView(QWidget):
         p.setPen(QPen(Qt.black, 3))
         p.drawLine(QPointF(12, H - 14), QPointF(12 + px, H - 14))
         p.setFont(QFont("Sans", 8))
-        p.drawText(QPointF(12, H - 20), "%g km" % (step / 1000) if step >= 1000 else "%d m" % step)
+        p.drawText(QPointF(12, H - 20), tr("%g km") % (step / 1000) if step >= 1000 else "%d m" % step)
         if self.use_tiles:
             p.setPen(QPen(QColor("#333333")))
             p.drawText(QRectF(0, H - 16, W - 6, 14), Qt.AlignRight,
-                       "© contributeurs OpenStreetMap" if not self.tiles.failed else "Fond de carte indisponible (Internet ?)")
+                       tr("© contributeurs OpenStreetMap") if not self.tiles.failed else tr("Fond de carte indisponible (Internet ?)"))
         p.end()
 
 
 class TriangulationDialog(QDialog):
     def __init__(self, parent=None, settings=None, cache_dir=None):
         super().__init__(parent)
-        self.setWindowTitle("Triangulation SATER")
+        self.setWindowTitle(tr("Triangulation SATER"))
         self.resize(1100, 640)
         self.settings = settings
         cache = cache_dir or os.path.join(os.path.expanduser("~"), ".cache", "rt4d-programmer", "tuiles")
@@ -183,21 +184,21 @@ class TriangulationDialog(QDialog):
         self.table = QTableWidget(6, len(COLS))
         self.table.setHorizontalHeaderLabels(COLS)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
-        self.table.horizontalHeaderItem(0).setToolTip("Exemples : 43.6012 E07.0034 (carnet de la radio), "
-                                                      "43.6012, 7.0034 ou un locator JN33LP")
+        self.table.horizontalHeaderItem(0).setToolTip(tr("Exemples : 43.6012 E07.0034 (carnet de la radio), "
+                                                      "43.6012, 7.0034 ou un locator JN33LP"))
         self.table.itemChanged.connect(lambda *_: self.recalc())
 
         self.decl = QDoubleSpinBox()
         self.decl.setRange(-30, 30)
         self.decl.setDecimals(1)
-        self.decl.setSuffix(" ° est")
-        self.decl.setToolTip("Déclinaison magnétique ajoutée aux azimuts lus sur une boussole "
-                             "(environ +3° est dans les Alpes-Maritimes). 0 si les azimuts sont géographiques.")
+        self.decl.setSuffix(tr(" ° est"))
+        self.decl.setToolTip(tr("Déclinaison magnétique ajoutée aux azimuts lus sur une boussole "
+                             "(environ +3° est dans les Alpes-Maritimes). 0 si les azimuts sont géographiques."))
         if settings is not None:
             self.decl.setValue(float(settings.value("tri_decl", 0.0)))
         self.decl.valueChanged.connect(lambda *_: self.recalc())
 
-        self.osm = QCheckBox("Fond de carte OpenStreetMap (Internet)")
+        self.osm = QCheckBox(tr("Fond de carte OpenStreetMap (Internet)"))
         self.osm.setChecked(settings.value("tri_osm", "true") == "true" if settings is not None else True)
         self.osm.toggled.connect(self._toggle_osm)
 
@@ -207,17 +208,17 @@ class TriangulationDialog(QDialog):
         self.map = MapView(self.tiles)
         self.map.use_tiles = self.osm.isChecked()
 
-        b_add = QPushButton("Ajouter une ligne")
+        b_add = QPushButton(tr("Ajouter une ligne"))
         b_add.clicked.connect(lambda: self.table.insertRow(self.table.rowCount()))
-        b_del = QPushButton("Supprimer la ligne")
+        b_del = QPushButton(tr("Supprimer la ligne"))
         b_del.clicked.connect(self._del_row)
-        b_open = QPushButton("Ouvrir (CSV)…")
+        b_open = QPushButton(tr("Ouvrir (CSV)…"))
         b_open.clicked.connect(self.load_csv)
-        b_save = QPushButton("Enregistrer (CSV)…")
+        b_save = QPushButton(tr("Enregistrer (CSV)…"))
         b_save.clicked.connect(self.save_csv)
-        b_kml = QPushButton("Exporter KML (Google Earth)…")
+        b_kml = QPushButton(tr("Exporter KML (Google Earth)…"))
         b_kml.clicked.connect(self.export_kml)
-        self.b_osm = QPushButton("Voir le point sur OpenStreetMap")
+        self.b_osm = QPushButton(tr("Voir le point sur OpenStreetMap"))
         self.b_osm.clicked.connect(self.open_osm)
 
         left = QWidget()
@@ -231,7 +232,7 @@ class TriangulationDialog(QDialog):
             row.addWidget(b)
         lv.addLayout(row)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Déclinaison :"))
+        row.addWidget(QLabel(tr("Déclinaison :")))
         row.addWidget(self.decl)
         row.addWidget(self.osm)
         row.addStretch(1)
@@ -264,10 +265,10 @@ class TriangulationDialog(QDialog):
                 lat, lon = geo.parse_position(pos)
                 a = float(az)
                 if not 0 <= a < 360:
-                    raise geo.PositionError("azimut hors de 0-359")
+                    raise geo.PositionError(tr("azimut hors de 0-359"))
                 out.append((r, lat, lon, a))
             except (geo.PositionError, ValueError) as e:
-                errs.append("Ligne %d : %s" % (r + 1, e if isinstance(e, geo.PositionError) else "azimut manquant ou illisible"))
+                errs.append(tr("Ligne %d : %s") % (r + 1, e if isinstance(e, geo.PositionError) else tr("azimut manquant ou illisible")))
         return out, errs
 
     def recalc(self):
@@ -278,13 +279,13 @@ class TriangulationDialog(QDialog):
         self.map.set_data([(lat, lon, (a + d) % 360, r) for r, lat, lon, a in rows], self.sol)
         txt = []
         if self.sol is not None and self.sol.ok:
-            txt.append("<b>Balise estimée : %s</b> — locator %s<br>Écart moyen des relèvements : %.0f m"
+            txt.append(tr("<b>Balise estimée : %s</b> — locator %s<br>Écart moyen des relèvements : %.0f m")
                        % (geo.format_position(self.sol.lat, self.sol.lon), geo.latlon_to_locator(self.sol.lat, self.sol.lon),
                           self.sol.rms_m))
             for i, (lat, lon, a) in enumerate(st):
-                txt.append("Relevé %d → %.2f km" % (rows[i][0] + 1, geo.distance_m((lat, lon), (self.sol.lat, self.sol.lon)) / 1000))
+                txt.append(tr("Relevé %d → %.2f km") % (rows[i][0] + 1, geo.distance_m((lat, lon), (self.sol.lat, self.sol.lon)) / 1000))
         elif len(st) < 2:
-            txt.append("Deux relevés complets au moins (position et azimut) pour calculer le croisement.")
+            txt.append(tr("Deux relevés complets au moins (position et azimut) pour calculer le croisement."))
         if self.sol is not None:
             txt += ["⚠ " + w for w in self.sol.warnings]
         txt += ["⚠ " + e for e in errs]
@@ -319,7 +320,7 @@ class TriangulationDialog(QDialog):
 
     # --- fichiers
     def load_csv(self):
-        fn, _ = QFileDialog.getOpenFileName(self, "Ouvrir des relevés", "", "CSV (*.csv)")
+        fn, _ = QFileDialog.getOpenFileName(self, tr("Ouvrir des relevés"), "", tr("CSV (*.csv)"))
         if not fn:
             return
         with open(fn, newline="", encoding="utf-8-sig") as f:
@@ -336,12 +337,12 @@ class TriangulationDialog(QDialog):
         self.recalc()
 
     def save_csv(self):
-        fn, _ = QFileDialog.getSaveFileName(self, "Enregistrer les relevés", "releves_sater.csv", "CSV (*.csv)")
+        fn, _ = QFileDialog.getSaveFileName(self, tr("Enregistrer les relevés"), "releves_sater.csv", tr("CSV (*.csv)"))
         if not fn:
             return
         with open(fn, "w", newline="", encoding="utf-8-sig") as f:
             w = csv.writer(f, delimiter=";")
-            w.writerow(["Position", "Azimut", "Niveau dBm", "Note"])
+            w.writerow([tr("Position"), tr("Azimut"), tr("Niveau dBm"), tr("Note")])
             for r in range(self.table.rowCount()):
                 rec = [(self.table.item(r, c).text() if self.table.item(r, c) else "") for c in range(len(COLS))]
                 if any(x.strip() for x in rec):
@@ -350,15 +351,15 @@ class TriangulationDialog(QDialog):
     def export_kml(self):
         rows, _ = self.rows()
         if not rows:
-            QMessageBox.information(self, "KML", "Aucun relevé complet.")
+            QMessageBox.information(self, "KML", tr("Aucun relevé complet."))
             return
-        fn, _ = QFileDialog.getSaveFileName(self, "Exporter en KML", "triangulation_sater.kml", "KML (*.kml)")
+        fn, _ = QFileDialog.getSaveFileName(self, tr("Exporter en KML"), "triangulation_sater.kml", tr("KML (*.kml)"))
         if not fn:
             return
         st = [(lat, lon, a) for _, lat, lon, a in rows]
         sol = self.sol if self.sol is not None else geo.Solution()
         with open(fn, "w", encoding="utf-8") as f:
-            f.write(geo.kml(st, sol, self.decl.value(), ["Relevé %d" % (r + 1) for r, *_ in rows]))
+            f.write(geo.kml(st, sol, self.decl.value(), [tr("Relevé %d") % (r + 1) for r, *_ in rows]))
 
     def open_osm(self):
         if self.sol is not None and self.sol.ok:

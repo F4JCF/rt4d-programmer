@@ -1,6 +1,7 @@
 """Fenêtre « Calibration » : lecture seule par défaut, modification après validation de l'opérateur."""
 
 from __future__ import annotations
+from .i18n import tr
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont
@@ -13,7 +14,7 @@ from . import radio_ops
 from .protocol import RadioError
 
 WARNING = (
-    "<b>La calibration est propre à CE poste</b> (réglée en usine). De mauvaises valeurs peuvent "
+    tr("<b>La calibration est propre à CE poste</b> (réglée en usine). De mauvaises valeurs peuvent "
     "donner une puissance d'émission excessive ou insuffisante, des émissions hors bande ou un "
     "squelch qui ne s'ouvre plus. Ne la modifiez qu'avec un wattmètre et une charge fictive, par "
     "petits pas, en vérifiant chaque point.<br><br>"
@@ -24,7 +25,7 @@ WARNING = (
     "opération est notée dans le journal des calibrations.<br><br>"
     "Attention : à la fin de la session, le firmware recopie la nouvelle calibration dans sa copie "
     "de secours interne. La seule sauvegarde de l'origine est alors celle de l'ordinateur : "
-    "gardez-la précieusement.")
+    "gardez-la précieusement."))
 
 
 class UnlockDialog(QDialog):
@@ -32,7 +33,7 @@ class UnlockDialog(QDialog):
 
     def __init__(self, parent, operator: str = ""):
         super().__init__(parent)
-        self.setWindowTitle("Autoriser la modification de la calibration")
+        self.setWindowTitle(tr("Autoriser la modification de la calibration"))
         v = QVBoxLayout(self)
         t = QLabel(WARNING)
         t.setWordWrap(True)
@@ -40,18 +41,18 @@ class UnlockDialog(QDialog):
         v.addWidget(t)
         f = QFormLayout()
         self.op = QLineEdit(operator)
-        self.op.setPlaceholderText("ex. F4JCF")
-        f.addRow("Opérateur (indicatif) :", self.op)
+        self.op.setPlaceholderText(tr("ex. F4JCF"))
+        f.addRow(tr("Opérateur (indicatif) :"), self.op)
         self.hint = QLabel()
-        f.addRow("Recopiez exactement :", self.hint)
+        f.addRow(tr("Recopiez exactement :"), self.hint)
         self.phrase = QLineEdit()
         f.addRow("", self.phrase)
         v.addLayout(f)
-        self.ack = QCheckBox("J'ai lu l'avertissement et j'effectue moi-même ces réglages, "
-                             "avec les appareils de mesure nécessaires.")
+        self.ack = QCheckBox(tr("J'ai lu l'avertissement et j'effectue moi-même ces réglages, "
+                             "avec les appareils de mesure nécessaires."))
         v.addWidget(self.ack)
         self.bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        self.bb.button(QDialogButtonBox.Ok).setText("Autoriser")
+        self.bb.button(QDialogButtonBox.Ok).setText(tr("Autoriser"))
         self.bb.accepted.connect(self.accept)
         self.bb.rejected.connect(self.reject)
         v.addWidget(self.bb)
@@ -76,7 +77,7 @@ class CalibrationDialog(QDialog):
     def __init__(self, main):
         super().__init__(main)
         self.main = main
-        self.setWindowTitle("Calibration du poste")
+        self.setWindowTitle(tr("Calibration du poste"))
         self.cal: C.Calibration | None = None
         self.read_from_radio: bytes | None = None     # calibration lue dans la radio (référence)
         self.operator: str | None = None              # opérateur ayant validé (None = verrouillé)
@@ -84,27 +85,27 @@ class CalibrationDialog(QDialog):
 
         v = QVBoxLayout(self)
         h = QHBoxLayout()
-        b = QPushButton("Lire la calibration de la radio")
+        b = QPushButton(tr("Lire la calibration de la radio"))
         b.clicked.connect(self.read)
         h.addWidget(b)
-        b = QPushButton("Ouvrir un fichier (consultation)…")
+        b = QPushButton(tr("Ouvrir un fichier (consultation)…"))
         b.clicked.connect(self.open_file)
         h.addWidget(b)
-        self.b_save = QPushButton("Enregistrer sur l'ordinateur…")
+        self.b_save = QPushButton(tr("Enregistrer sur l'ordinateur…"))
         self.b_save.clicked.connect(self.save_file)
         h.addWidget(self.b_save)
         h.addStretch(1)
         v.addLayout(h)
 
-        self.info = QLabel("Lisez la calibration de la radio (lecture seule, rien n'est écrit).")
+        self.info = QLabel(tr("Lisez la calibration de la radio (lecture seule, rien n'est écrit)."))
         self.info.setWordWrap(True)
         v.addWidget(self.info)
 
         h = QHBoxLayout()
-        h.addWidget(QLabel("Bande :"))
+        h.addWidget(QLabel(tr("Bande :")))
         self.band = QComboBox()
         for n, label, _, _ in C.BANDS:
-            self.band.addItem(label + ("" if n in C.EDITABLE_BANDS else "  (consultation)"), n)
+            self.band.addItem(label + ("" if n in C.EDITABLE_BANDS else tr("  (consultation)")), n)
         self.band.currentIndexChanged.connect(self.fill)
         h.addWidget(self.band)
         h.addStretch(1)
@@ -118,20 +119,20 @@ class CalibrationDialog(QDialog):
         v.addWidget(self.table, 1)
 
         h = QHBoxLayout()
-        self.b_unlock = QPushButton("Autoriser la modification…")
+        self.b_unlock = QPushButton(tr("Autoriser la modification…"))
         self.b_unlock.clicked.connect(self.unlock)
         h.addWidget(self.b_unlock)
-        self.b_undo = QPushButton("Annuler les modifications")
+        self.b_undo = QPushButton(tr("Annuler les modifications"))
         self.b_undo.clicked.connect(self.undo)
         h.addWidget(self.b_undo)
         h.addStretch(1)
-        self.b_restore = QPushButton("Restaurer une calibration enregistrée…")
+        self.b_restore = QPushButton(tr("Restaurer une calibration enregistrée…"))
         self.b_restore.clicked.connect(self.restore)
         h.addWidget(self.b_restore)
-        self.b_write = QPushButton("Écrire dans la radio…")
+        self.b_write = QPushButton(tr("Écrire dans la radio…"))
         self.b_write.clicked.connect(self.write)
         h.addWidget(self.b_write)
-        b = QPushButton("Fermer")
+        b = QPushButton(tr("Fermer"))
         b.clicked.connect(self.close)
         h.addWidget(b)
         v.addLayout(h)
@@ -154,23 +155,23 @@ class CalibrationDialog(QDialog):
         self.b_undo.setEnabled(have and bool(self.cal.changes()))
         self.b_write.setEnabled(radio and self.operator is not None and bool(self.cal.changes()))
         self.b_restore.setEnabled(radio and self.operator is not None)
-        self.lock.setText(f"🔓 Modification autorisée : {self.operator}" if self.operator
-                          else "🔒 Lecture seule")
+        self.lock.setText(tr('🔓 Modification autorisée : {0}').format(self.operator) if self.operator
+                          else tr("🔒 Lecture seule"))
 
     def set_cal(self, data: bytes, source: str, from_radio: bool, copy: bytes | None = None):
         try:
             self.cal = C.Calibration(data)
         except C.CalibrationError as e:
-            QMessageBox.critical(self, "Calibration", str(e))
+            QMessageBox.critical(self, tr("Calibration"), str(e))
             return
         self.read_from_radio = bytes(data) if from_radio else None
         if not from_radio:
             self.operator = None
-        txt = f"{source} — empreinte {C.sha(data)[:16]}"
+        txt = tr('{0} — empreinte {1}').format(source, C.sha(data)[:16])
         if copy is not None:
-            txt += (" — copie de secours interne identique" if copy == data else
-                    " — <b>copie de secours interne DIFFÉRENTE</b>"
-                    + ("" if C.check(copy) is None else " (absente)"))
+            txt += (tr(" — copie de secours interne identique") if copy == data else
+                    tr(" — <b>copie de secours interne DIFFÉRENTE</b>")
+                    + ("" if C.check(copy) is None else tr(" (absente)")))
         self.info.setText(txt)
         self.fill()
 
@@ -192,7 +193,7 @@ class CalibrationDialog(QDialog):
                     val, orig = self.cal.get(band, key, i), self.cal.get_original(band, key, i)
                     it = QTableWidgetItem(str(val))
                     it.setTextAlignment(Qt.AlignCenter)
-                    it.setToolTip(f"{mhz}-{mhz + C.STEP_MHZ} MHz — origine : {orig}")
+                    it.setToolTip(tr('{0}-{1} MHz — origine : {2}').format(mhz, mhz + C.STEP_MHZ, orig))
                     if not ed:
                         it.setFlags(it.flags() & ~Qt.ItemIsEditable)
                     if val != orig:
@@ -212,8 +213,8 @@ class CalibrationDialog(QDialog):
         try:
             self.cal.set(band, key, i, int(it.text().strip()))
         except (ValueError, C.CalibrationError) as e:
-            QMessageBox.warning(self, "Calibration", str(e) if isinstance(e, C.CalibrationError)
-                                else "Entrez un nombre entier.")
+            QMessageBox.warning(self, tr("Calibration"), str(e) if isinstance(e, C.CalibrationError)
+                                else tr("Entrez un nombre entier."))
         self.fill()
 
     # ── actions ──
@@ -222,35 +223,35 @@ class CalibrationDialog(QDialog):
         if not port:
             return
         from .gui import TaskDialog
-        ok, res = TaskDialog.run(self, "Lecture de la calibration", radio_ops.read_calibration, port)
+        ok, res = TaskDialog.run(self, tr("Lecture de la calibration"), radio_ops.read_calibration, port)
         if ok:
             cal, copy = res
             self.operator = None
-            self.set_cal(cal, "Calibration lue dans la radio", True, copy)
+            self.set_cal(cal, tr("Calibration lue dans la radio"), True, copy)
 
     def open_file(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Calibration ou sauvegarde complète",
+        path, _ = QFileDialog.getOpenFileName(self, tr("Calibration ou sauvegarde complète"),
                                               self.main.backup_dir(),
-                                              "Fichiers binaires (*.bin);;Tous les fichiers (*)")
+                                              tr("Fichiers binaires (*.bin);;Tous les fichiers (*)"))
         if path:
             try:
-                self.set_cal(C.load_file(path), f"Fichier {path}", False)
+                self.set_cal(C.load_file(path), tr('Fichier {0}').format(path), False)
             except (OSError, C.CalibrationError) as e:
-                QMessageBox.critical(self, "Calibration", str(e))
+                QMessageBox.critical(self, tr("Calibration"), str(e))
             self.update_state()
 
     def save_file(self):
         if self.cal is None:
             return
         path = C.save_backup(self.main.backup_dir(), self.cal.original, "lue")
-        QMessageBox.information(self, "Calibration", f"Calibration enregistrée :\n{path}")
+        QMessageBox.information(self, tr("Calibration"), tr('Calibration enregistrée :\n{0}').format(path))
 
     def unlock(self):
         dlg = UnlockDialog(self, self.main.settings.value("cal_operator", ""))
         if dlg.exec() == QDialog.Accepted:
             self.operator = dlg.operator()
             self.main.settings.setValue("cal_operator", self.operator)
-            self.main.log(f"Calibration : modification autorisée par {self.operator}.")
+            self.main.log(tr('Calibration : modification autorisée par {0}.').format(self.operator))
             self.fill()
 
     def undo(self):
@@ -260,34 +261,30 @@ class CalibrationDialog(QDialog):
 
     def _confirm_and_write(self, new: bytes, changes, what: str):
         phrase = C.confirm_phrase(self.operator)
-        lines = [f"{C.BANDS[b][1]} — {C.ROW_BY_KEY[k][2]} — {C.points(b)[i][1] if i < len(C.points(b)) else '-'}"
-                 f" MHz : {a} → {n}" for b, k, i, a, n in changes[:30]]
+        lines = [tr('{0} — {1} — {2} MHz : {3} → {4}').format(C.BANDS[b][1], C.ROW_BY_KEY[k][2], C.points(b)[i][1] if i < len(C.points(b)) else '-', a, n) for b, k, i, a, n in changes[:30]]
         if len(changes) > 30:
-            lines.append(f"… et {len(changes) - 30} autres")
+            lines.append(tr('… et {0} autres').format(len(changes) - 30))
         from PySide6.QtWidgets import QInputDialog
         txt, ok = QInputDialog.getText(
-            self, "Confirmer l'écriture de la calibration",
+            self, tr("Confirmer l'écriture de la calibration"),
             f"{what}\n\n" + ("\n".join(lines) if lines else "") +
-            f"\n\nOpérateur : {self.operator}\nPour écrire dans la radio, recopiez : {phrase}")
+            tr('\n\nOpérateur : {0}\nPour écrire dans la radio, recopiez : {1}').format(self.operator, phrase))
         if not ok:
             return
         if txt.strip() != phrase:
-            QMessageBox.warning(self, "Calibration", "Phrase incorrecte : rien n'a été écrit.")
+            QMessageBox.warning(self, tr("Calibration"), tr("Phrase incorrecte : rien n'a été écrit."))
             return
         port = self.main.port_name()
         if not port:
             return
         from .gui import TaskDialog
-        ok, bk = TaskDialog.run(self, "Écriture de la calibration", radio_ops.write_calibration,
+        ok, bk = TaskDialog.run(self, tr("Écriture de la calibration"), radio_ops.write_calibration,
                                 port, new, self.read_from_radio, self.operator,
                                 self.main.backup_dir(), changes=changes, cancellable=False)
         if ok:
-            self.main.log(f"Calibration écrite par {self.operator} ({len(changes)} valeurs). "
-                          f"Sauvegarde de l'état précédent : {bk}")
+            self.main.log(tr("Calibration écrite par {0} ({1} valeurs). Sauvegarde de l'état précédent : {2}").format(self.operator, len(changes), bk))
             QMessageBox.information(
-                self, "Calibration", "Calibration écrite et vérifiée.\n\nÉteignez puis rallumez la "
-                "radio, puis contrôlez la puissance et le squelch sur chaque point modifié.\n\n"
-                f"Calibration précédente enregistrée :\n{bk}")
+                self, tr("Calibration"), tr('Calibration écrite et vérifiée.\n\nÉteignez puis rallumez la radio, puis contrôlez la puissance et le squelch sur chaque point modifié.\n\nCalibration précédente enregistrée :\n{0}').format(bk))
             self.read_from_radio = new
             self.cal = C.Calibration(new)
             self.fill()
@@ -299,19 +296,19 @@ class CalibrationDialog(QDialog):
         try:
             new = self.cal.build()
         except C.CalibrationError as e:
-            QMessageBox.critical(self, "Calibration", str(e))
+            QMessageBox.critical(self, tr("Calibration"), str(e))
             return
-        self._confirm_and_write(new, self.cal.changes(), "Valeurs modifiées :")
+        self._confirm_and_write(new, self.cal.changes(), tr("Valeurs modifiées :"))
 
     def restore(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Calibration enregistrée", self.main.backup_dir(),
-                                              "Fichiers binaires (*.bin);;Tous les fichiers (*)")
+        path, _ = QFileDialog.getOpenFileName(self, tr("Calibration enregistrée"), self.main.backup_dir(),
+                                              tr("Fichiers binaires (*.bin);;Tous les fichiers (*)"))
         if not path:
             return
         try:
             data = C.load_file(path)
         except (OSError, C.CalibrationError) as e:
-            QMessageBox.critical(self, "Calibration", str(e))
+            QMessageBox.critical(self, tr("Calibration"), str(e))
             return
         cur = C.Calibration(self.read_from_radio)
         new = C.Calibration(data)
@@ -319,7 +316,7 @@ class CalibrationDialog(QDialog):
                    for k, *_ in C.ROWS for i in range(C.NPOINTS) if cur.get(b, k, i) != new.get(b, k, i)]
         other = sum(x != y for x, y in zip(self.read_from_radio, data))
         if data == self.read_from_radio:
-            QMessageBox.information(self, "Calibration", "La radio contient déjà cette calibration.")
+            QMessageBox.information(self, tr("Calibration"), tr("La radio contient déjà cette calibration."))
             return
         self._confirm_and_write(data, changes,
-                                f"Restauration de {path}\n({other} octets différents de la radio)")
+                                tr('Restauration de {0}\n({1} octets différents de la radio)').format(path, other))

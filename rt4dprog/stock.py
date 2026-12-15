@@ -17,6 +17,7 @@ Régions écrites par le CPS officiel, dans cet ordre :
 """
 
 from __future__ import annotations
+from .i18n import N_, tr
 
 import struct
 from typing import Optional
@@ -38,15 +39,15 @@ A_FM = 0x0F0000
 
 # (région, adresse, nombre de blocs de 1 Ko, libellé) — ordre du CPS officiel
 WRITE_REGIONS = [
-    (0x90, A_CFG, 1, "Réglages"),
-    (0x91, A_CH, 48, "Canaux"),
+    (0x90, A_CFG, 1, tr("Réglages")),
+    (0x91, A_CH, 48, tr("Canaux")),
     (0x92, A_VFO, 1, "VFO"),
-    (0x93, A_ZONE, 128, "Zones"),
-    (0x94, A_CONTACT, 208, "Contacts"),
-    (0x95, A_TGLIST, 20, "Groupes RX"),
-    (0x96, A_ENCRYPT, 12, "Chiffrement"),
-    (0x97, A_SMS, 4, "SMS prédéfinis"),
-    (0x98, A_FM, 4, "Radio FM"),
+    (0x93, A_ZONE, 128, tr("Zones")),
+    (0x94, A_CONTACT, 208, tr("Contacts")),
+    (0x95, A_TGLIST, 20, tr("Groupes RX")),
+    (0x96, A_ENCRYPT, 12, tr("Chiffrement")),
+    (0x97, A_SMS, 4, tr("SMS prédéfinis")),
+    (0x98, A_FM, 4, tr("Radio FM")),
 ]
 
 # Régions acceptées en écriture par le firmware officiel (gestionnaire série du firmware V3.25,
@@ -55,25 +56,25 @@ WRITE_REGIONS = [
 # Les codes absents de cette liste (0x99, 0x9B, 0xA2…) ne sont PAS gérés par le firmware officiel :
 # il réutiliserait alors l'adresse de la région précédente. Ne jamais les envoyer.
 RESTORE_REGIONS = [
-    (0x40, 0x000000, 0x001000, "Calibration"),
-    (0x90, 0x002000, 0x001000, "Réglages"),
-    (0x91, 0x004000, 0x00C000, "Canaux"),
+    (0x40, 0x000000, 0x001000, tr("Calibration")),
+    (0x90, 0x002000, 0x001000, tr("Réglages")),
+    (0x91, 0x004000, 0x00C000, tr("Canaux")),
     (0x92, 0x01C000, 0x001000, "VFO"),
-    (0x93, 0x01E000, 0x020000, "Zones"),
-    (0x94, 0x05E000, 0x034000, "Contacts"),
-    (0x95, 0x0C6000, 0x005000, "Groupes RX"),
-    (0x96, 0x0D0000, 0x003000, "Chiffrement"),
-    (0x97, 0x0D6000, 0x001000, "SMS prédéfinis"),
-    (0x98, 0x0F0000, 0x001000, "Radio FM"),
-    (0x9A, 0x100000, 0x001000, "Logo de démarrage"),
-    (0x9C, 0x14C000, 0x018000, "Table Unicode"),
-    (0x9D, 0x164000, 0x024000, "Phonèmes"),
-    (0x9E, 0x188000, 0x010000, "Tables 9E"),
-    (0x9F, 0x198000, 0x004000, "Tables 9F"),
-    (0xA0, 0x19C000, 0x002000, "Police ASCII"),
-    (0xA1, 0x19E000, 0x0B4000, "Police GBK"),
-    (0xA3, 0x352000, 0x09E000, "Voix"),
-    (0xA5, 0x3F0000, 0x010000, "Table Unicode 2"),
+    (0x93, 0x01E000, 0x020000, tr("Zones")),
+    (0x94, 0x05E000, 0x034000, tr("Contacts")),
+    (0x95, 0x0C6000, 0x005000, tr("Groupes RX")),
+    (0x96, 0x0D0000, 0x003000, tr("Chiffrement")),
+    (0x97, 0x0D6000, 0x001000, tr("SMS prédéfinis")),
+    (0x98, 0x0F0000, 0x001000, tr("Radio FM")),
+    (0x9A, 0x100000, 0x001000, tr("Logo de démarrage")),
+    (0x9C, 0x14C000, 0x018000, tr("Table Unicode")),
+    (0x9D, 0x164000, 0x024000, tr("Phonèmes")),
+    (0x9E, 0x188000, 0x010000, tr("Tables 9E")),
+    (0x9F, 0x198000, 0x004000, tr("Tables 9F")),
+    (0xA0, 0x19C000, 0x002000, tr("Police ASCII")),
+    (0xA1, 0x19E000, 0x0B4000, tr("Police GBK")),
+    (0xA3, 0x352000, 0x09E000, tr("Voix")),
+    (0xA5, 0x3F0000, 0x010000, tr("Table Unicode 2")),
 ]
 FONT_REGION = 0xA0
 FONT_ADDR, FONT_SIZE = 0x19C000, 0x2000
@@ -92,55 +93,55 @@ GL_SIZE, GL_MAX, GL_IDS = 80, 250, 32
 # Touches programmables (bloc VFO, réglages n°2 à 0x1C060) — d'après le CPS officiel
 A_CFG2 = A_VFO + 0x60
 KEY_SLOTS = [                       # (décalage dans A_CFG2, libellé)
-    (31, "Touche latérale 1 — appui court"),
-    (32, "Touche latérale 1 — appui long"),
-    (33, "Touche latérale 2 — appui court"),
-    (34, "Touche latérale 2 — appui long"),
-    (35, "Touche alarme — appui court"),
-    (36, "Touche alarme — appui long"),
-] + [(37 + i, f"Touche {i} — appui long") for i in range(10)]
+    (31, tr("Touche latérale 1 — appui court")),
+    (32, tr("Touche latérale 1 — appui long")),
+    (33, tr("Touche latérale 2 — appui court")),
+    (34, tr("Touche latérale 2 — appui long")),
+    (35, tr("Touche alarme — appui court")),
+    (36, tr("Touche alarme — appui long")),
+] + [(37 + i, tr('Touche {0} — appui long').format(i)) for i in range(10)]
 
 KEY_FUNCTIONS = [
-    "Aucune fonction", "Écoute analogique (monitor)", "Puissance haute/basse",
-    "Double veille", "Priorité émission", "Balayage (scan)", "Rétroéclairage marche/arrêt",
-    "Bip de fin d'émission (analogique)", "Radio FM", "Talkaround (sans relais)",
-    "Alarme d'urgence", "Mesure de fréquence (fréquencemètre)", "Recherche du sous-ton CTCSS/DCS reçu",
-    "Envoi d'un ton (tone)", "Interrogation d'état", "Menu F4JCF (firmware F4JCF ; sinon DMR : écoute à distance)",
-    "Balise F4JCF (firmware F4JCF ; sinon DMR : neutralisation à distance)", "Spectre F4JCF (firmware F4JCF ; sinon DMR : destruction à distance)",
-    "Veille canaux (firmware F4JCF ; sinon DMR : réactivation à distance)", "Infos terrain (firmware F4JCF ; sinon DMR : détection en ligne)", "Affichage de l'appelé",
-    "Bascule AM/FM (réception)", "Spectre analogique", "Niveau de squelch",
-    "Pas de fréquence", "Bascule analogique/DMR", "Mode SATER (firmware F4JCF ; sinon canal météo NOAA)",
-    "Enregistrer le canal", "Nouveau SMS", "Menu SMS", "Luminosité de l'écran",
-    "VOX analogique", "Choix de la zone", "Mode promiscuité (DMR)",
-    "Double slot marche/arrêt", "Changement de slot", "Changement de code couleur",
-    "Chiffrement DMR marche/arrêt", "Choix du groupe RX", "Aller aux contacts",
-    "Choix DTMF",
+    tr("Aucune fonction"), tr("Écoute analogique (monitor)"), tr("Puissance haute/basse"),
+    tr("Double veille"), tr("Priorité émission"), tr("Balayage (scan)"), tr("Rétroéclairage marche/arrêt"),
+    tr("Bip de fin d'émission (analogique)"), tr("Radio FM"), tr("Talkaround (sans relais)"),
+    tr("Alarme d'urgence"), tr("Mesure de fréquence (fréquencemètre)"), tr("Recherche du sous-ton CTCSS/DCS reçu"),
+    tr("Envoi d'un ton (tone)"), tr("Interrogation d'état"), tr("Menu F4JCF (firmware F4JCF ; sinon DMR : écoute à distance)"),
+    tr("Balise F4JCF (firmware F4JCF ; sinon DMR : neutralisation à distance)"), tr("Spectre F4JCF (firmware F4JCF ; sinon DMR : destruction à distance)"),
+    tr("Veille canaux (firmware F4JCF ; sinon DMR : réactivation à distance)"), tr("Infos terrain (firmware F4JCF ; sinon DMR : détection en ligne)"), tr("Affichage de l'appelé"),
+    tr("Bascule AM/FM (réception)"), tr("Spectre analogique"), tr("Niveau de squelch"),
+    tr("Pas de fréquence"), tr("Bascule analogique/DMR"), tr("Mode SATER (firmware F4JCF ; sinon canal météo NOAA)"),
+    tr("Enregistrer le canal"), tr("Nouveau SMS"), tr("Menu SMS"), tr("Luminosité de l'écran"),
+    tr("VOX analogique"), tr("Choix de la zone"), tr("Mode promiscuité (DMR)"),
+    tr("Double slot marche/arrêt"), tr("Changement de slot"), tr("Changement de code couleur"),
+    tr("Chiffrement DMR marche/arrêt"), tr("Choix du groupe RX"), tr("Aller aux contacts"),
+    tr("Choix DTMF"),
 ]
 
 # Réglages « Menu démarrage » : (clé, zone, décalage, taille, choix ou (min, max), libellé, groupe)
-_TIMER = ["Arrêt"] + [f"{(i * 5) if i <= 3 else (i - 2) * 15} s" for i in range(1, 43)]
-_ONOFF = ["Non", "Oui"]
+_TIMER = [tr("Arrêt")] + [f"{(i * 5) if i <= 3 else (i - 2) * 15} s" for i in range(1, 43)]
+_ONOFF = [tr("Non"), tr("Oui")]
 STARTUP_FIELDS = [
-    ("logo", "cfg", 16, 1, _ONOFF, "Logo au démarrage", "Allumage"),
-    ("tone", "cfg", 19, 1, _ONOFF, "Bip au démarrage", "Allumage"),
-    ("text", "cfg", 20, 1, _ONOFF, "Afficher le message d'accueil", "Allumage"),
-    ("line", "cfg", 23, 2, (0, 7), "Ligne du message (0 = en haut)", "Allumage"),
-    ("col", "cfg", 25, 2, (0, 127), "Colonne du message (en pixels)", "Allumage"),
-    ("work_a", "cfg2", 20, 1, ["Fréquence (VFO)", "Canal", "Zone"], "Mode de travail voie A", "Au démarrage"),
-    ("work_b", "cfg2", 21, 1, ["Fréquence (VFO)", "Canal", "Zone"], "Mode de travail voie B", "Au démarrage"),
-    ("zone_a", "cfg2", 24, 1, "zones", "Zone de la voie A", "Au démarrage"),
-    ("zone_b", "cfg2", 25, 1, "zones", "Zone de la voie B", "Au démarrage"),
-    ("disp_a", "cfg2", 22, 1, ["Numéro de canal", "Fréquence", "Nom"], "Affichage voie A", "Affichage"),
-    ("disp_b", "cfg2", 23, 1, ["Numéro de canal", "Fréquence", "Nom"], "Affichage voie B", "Affichage"),
-    ("digits", "cfg", 234, 1, ["6 chiffres", "8 chiffres"], "Chiffres de la fréquence", "Affichage"),
-    ("light", "cfg", 97, 1, ["0", "1", "2", "3", "4"], "Luminosité de l'écran", "Affichage"),
-    ("light_t", "cfg", 98, 1, _TIMER, "Extinction du rétroéclairage", "Affichage"),
-    ("contrast", "cfg", 233, 1, (0, 10), "Contraste", "Affichage"),
-    ("menu_t", "cfg", 101, 1, _TIMER, "Sortie automatique des menus", "Affichage"),
-    ("grp_disp", "cfg", 404, 1, ["Ville de l'appelant", "ID de l'appelant"], "Appel de groupe : afficher", "Affichage"),
-    ("voice", "cfg", 92, 1, _ONOFF, "Annonces vocales", "Sons et voyants"),
-    ("beep", "cfg", 93, 1, _ONOFF, "Bip des touches", "Sons et voyants"),
-    ("carrier", "cfg", 852, 1, _ONOFF, "Voyant de porteuse", "Sons et voyants"),
+    ("logo", "cfg", 16, 1, _ONOFF, tr("Logo au démarrage"), N_("Allumage")),
+    ("tone", "cfg", 19, 1, _ONOFF, tr("Bip au démarrage"), N_("Allumage")),
+    ("text", "cfg", 20, 1, _ONOFF, tr("Afficher le message d'accueil"), N_("Allumage")),
+    ("line", "cfg", 23, 2, (0, 7), tr("Ligne du message (0 = en haut)"), N_("Allumage")),
+    ("col", "cfg", 25, 2, (0, 127), tr("Colonne du message (en pixels)"), N_("Allumage")),
+    ("work_a", "cfg2", 20, 1, [tr("Fréquence (VFO)"), tr("Canal"), tr("Zone")], tr("Mode de travail voie A"), N_("Au démarrage")),
+    ("work_b", "cfg2", 21, 1, [tr("Fréquence (VFO)"), tr("Canal"), tr("Zone")], tr("Mode de travail voie B"), N_("Au démarrage")),
+    ("zone_a", "cfg2", 24, 1, "zones", tr("Zone de la voie A"), N_("Au démarrage")),
+    ("zone_b", "cfg2", 25, 1, "zones", tr("Zone de la voie B"), N_("Au démarrage")),
+    ("disp_a", "cfg2", 22, 1, [tr("Numéro de canal"), tr("Fréquence"), tr("Nom")], tr("Affichage voie A"), N_("Affichage")),
+    ("disp_b", "cfg2", 23, 1, [tr("Numéro de canal"), tr("Fréquence"), tr("Nom")], tr("Affichage voie B"), N_("Affichage")),
+    ("digits", "cfg", 234, 1, [tr("6 chiffres"), tr("8 chiffres")], tr("Chiffres de la fréquence"), N_("Affichage")),
+    ("light", "cfg", 97, 1, ["0", "1", "2", "3", "4"], tr("Luminosité de l'écran"), N_("Affichage")),
+    ("light_t", "cfg", 98, 1, _TIMER, tr("Extinction du rétroéclairage"), N_("Affichage")),
+    ("contrast", "cfg", 233, 1, (0, 10), tr("Contraste"), N_("Affichage")),
+    ("menu_t", "cfg", 101, 1, _TIMER, tr("Sortie automatique des menus"), N_("Affichage")),
+    ("grp_disp", "cfg", 404, 1, [tr("Ville de l'appelant"), tr("ID de l'appelant")], tr("Appel de groupe : afficher"), N_("Affichage")),
+    ("voice", "cfg", 92, 1, _ONOFF, tr("Annonces vocales"), N_("Sons et voyants")),
+    ("beep", "cfg", 93, 1, _ONOFF, tr("Bip des touches"), N_("Sons et voyants")),
+    ("carrier", "cfg", 852, 1, _ONOFF, tr("Voyant de porteuse"), N_("Sons et voyants")),
 ]
 
 # Limites de fréquences (réglages 0x2000, octets 142-161 ; lues par le firmware V3.25 en RAM 0x20002A49).
@@ -149,7 +150,7 @@ STARTUP_FIELDS = [
 # de type 2. En plus, le firmware refuse toujours l'émission de 108 à 136 MHz (bande aviation).
 LIMIT_OFF = 142
 LIMIT_N = 4
-LIMIT_TYPES = ["Inactive", "Émission interdite", "Réception seulement dans cette plage"]
+LIMIT_TYPES = [tr("Inactive"), tr("Émission interdite"), tr("Réception seulement dans cette plage")]
 LIMIT_MHZ = (18, 1000)                 # plage de réception du poste (18-620 et 840-1000 MHz)
 LIMIT_UNUSED = (0, 18, 1000)           # valeur d'usine d'une plage inactive
 # Émission limitée aux bandes radioamateur 144-146 et 430-440 MHz
@@ -175,11 +176,11 @@ def looks_like_stock(contact_head: bytes) -> bool:
 
 
 def zone_default_name(i: int) -> str:
-    return f"Zone-{i + 1:03d}"
+    return 'Zone-{0:03d}'.format(i + 1)
 
 
 def group_default_name(i: int) -> str:
-    return f"TG List-{i + 1:03d}"
+    return 'TG List-{0:03d}'.format(i + 1)
 
 
 # Codes DTMF (réglages 0x2000, octet 522) : 20 fiches de 16 octets, 15 caractères ASCII
@@ -191,8 +192,8 @@ DTMF_N = 20
 DTMF_LEN = 15
 DTMF_CHARS = "0123456789ABCD*#"
 DTMF_NAMES = [f"DTMF-{i:02d}" for i in range(1, 17)] + [
-    "Blocage à distance (Remote Stun)", "Mise hors service (Remote Kill)",
-    "Réveil (Wake Up)", "4e commande (écoute à distance ? 60 s)"]
+    tr("Blocage à distance (Remote Stun)"), tr("Mise hors service (Remote Kill)"),
+    tr("Réveil (Wake Up)"), tr("4e commande (écoute à distance ? 60 s)")]
 
 
 def dtmf_decode(rec: bytes) -> str:
@@ -212,9 +213,9 @@ def dtmf_clean(code: str) -> str:
     c = code.strip().upper().replace(" ", "")
     bad = sorted({ch for ch in c if ch not in DTMF_CHARS})
     if bad:
-        raise ValueError(f"caractère(s) non DTMF : {' '.join(bad)} (autorisés : 0-9 A-D * #)")
+        raise ValueError(tr('caractère(s) non DTMF : {0} (autorisés : 0-9 A-D * #)').format(' '.join(bad)))
     if len(c) > DTMF_LEN:
-        raise ValueError(f"{len(c)} caractères : 15 au plus")
+        raise ValueError(tr('{0} caractères : 15 au plus').format(len(c)))
     return c
 
 
@@ -229,7 +230,7 @@ class StockCodeplug:
         if len(image) >= IMAGE_SIZE:
             image = bytes(image[:IMAGE_SIZE])
         if len(image) != IMAGE_SIZE or not looks_like_stock(image[A_CONTACT:A_CONTACT + 5]):
-            raise ValueError("Ce fichier n'est pas une image du firmware officiel Radtel V3.18+.")
+            raise ValueError(tr("Ce fichier n'est pas une image du firmware officiel Radtel V3.18+."))
         self.image = bytearray(image)
         self.parse()
 
@@ -437,27 +438,26 @@ class StockCodeplug:
     def validate(self) -> list[str]:
         pb = []
         if 0 not in self.contacts:
-            pb.append("Le contact n°1 « All Call » est obligatoire.")
+            pb.append(tr("Le contact n°1 « All Call » est obligatoire."))
         for slot, ch in sorted(self.channels.items()):
-            lab = f"Canal {slot + 1} « {ch.name} »"
+            lab = tr('Canal {0} « {1} »').format(slot + 1, ch.name)
             for nm, f in (("RX", ch.rx), ("TX", ch.tx)):
                 if f and not (1_800_000 <= f <= 100_000_000):
-                    pb.append(f"{lab} : fréquence {nm} {fmt_mhz(f)} MHz hors plage.")
+                    pb.append(tr('{0} : fréquence {1} {2} MHz hors plage.').format(lab, nm, fmt_mhz(f)))
             if not ch.rx:
-                pb.append(f"{lab} : fréquence RX manquante.")
+                pb.append(tr('{0} : fréquence RX manquante.').format(lab))
             if ch.group is not None and ch.group >= GL_MAX:
-                pb.append(f"{lab} : groupe RX invalide.")
+                pb.append(tr('{0} : groupe RX invalide.').format(lab))
         for slot, c in self.contacts.items():
             if slot and not 0 < c.dmr_id <= 16_777_215:
-                pb.append(f"Contact « {c.name} » : ID DMR invalide ({c.dmr_id}).")
+                pb.append(tr('Contact « {0} » : ID DMR invalide ({1}).').format(c.name, c.dmr_id))
         for z in self.zones.values():
             if len(z.channels) > ZN_CH_MAX:
-                pb.append(f"Zone « {z.name} » : plus de {ZN_CH_MAX} canaux.")
+                pb.append(tr('Zone « {0} » : plus de {1} canaux.').format(z.name, ZN_CH_MAX))
         for g in self.groups.values():
             if len(g.contacts) > GL_IDS:
-                pb.append(f"Groupe « {g.name} » : plus de {GL_IDS} contacts.")
+                pb.append(tr('Groupe « {0} » : plus de {1} contacts.').format(g.name, GL_IDS))
         for i, (t, a, b) in enumerate(self.freq_limits):
             if t in (1, 2) and not (LIMIT_MHZ[0] <= a <= b <= LIMIT_MHZ[1]):
-                pb.append(f"Limite de fréquences n°{i + 1} : plage {a}-{b} MHz invalide "
-                          f"(début ≤ fin, entre {LIMIT_MHZ[0]} et {LIMIT_MHZ[1]} MHz).")
+                pb.append(tr('Limite de fréquences n°{0} : plage {1}-{2} MHz invalide (début ≤ fin, entre {3} et {4} MHz).').format(i + 1, a, b, LIMIT_MHZ[0], LIMIT_MHZ[1]))
         return pb

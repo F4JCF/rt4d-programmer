@@ -13,6 +13,7 @@ dans RT-4D-SPIFlash-CLI et radtel-rt-4d-flasher-cli :
 """
 
 from __future__ import annotations
+from .i18n import tr
 
 import time
 from typing import Callable, Optional
@@ -77,9 +78,9 @@ def _open_serial(port: str, timeout: float, bootloader: bool):
     except Exception as e:  # SerialException, PermissionError, ...
         hint = ""
         if "ermission" in str(e):
-            hint = ("\n\nSous Linux, ajoutez votre utilisateur au groupe « dialout » "
-                    "(sudo usermod -aG dialout $USER) puis fermez/rouvrez la session.")
-        raise RadioError(f"Impossible d'ouvrir le port {port} : {e}{hint}") from e
+            hint = (tr("\n\nSous Linux, ajoutez votre utilisateur au groupe « dialout » "
+                    "(sudo usermod -aG dialout $USER) puis fermez/rouvrez la session."))
+        raise RadioError(tr("Impossible d'ouvrir le port {0} : {1}{2}").format(port, e, hint)) from e
 
 
 # ─────────────────────────────── Mode normal ───────────────────────────────
@@ -123,16 +124,16 @@ class NormalLink:
         self.ser.write(bytes(cmd))
         first = self._read_exact(1)
         if not first:
-            raise RadioError("La radio ne répond pas. Vérifiez qu'elle est allumée "
-                             "normalement, que le câble est bien enfoncé et le bon port choisi.")
+            raise RadioError(tr("La radio ne répond pas. Vérifiez qu'elle est allumée "
+                             "normalement, que le câble est bien enfoncé et le bon port choisi."))
         if first[0] == 0xFF:
             return None
         rest = self._read_exact(BLOCK + 3)
         block = first + rest
         if len(block) != BLOCK + 4:
-            raise RadioError(f"Réponse incomplète de la radio (bloc 0x{kb:04X}).")
+            raise RadioError(tr('Réponse incomplète de la radio (bloc 0x{0:04X}).').format(kb))
         if _sum(block[:-1]) != block[-1]:
-            raise RadioError(f"Somme de contrôle incorrecte (bloc 0x{kb:04X}).")
+            raise RadioError(tr('Somme de contrôle incorrecte (bloc 0x{0:04X}).').format(kb))
         return bytes(block[3:3 + BLOCK])
 
     def detect_mode(self) -> str:
@@ -176,10 +177,10 @@ class NormalLink:
         out = bytearray()
         for i in range(nblocks):
             if cancel and cancel():
-                raise Cancelled("Opération annulée.")
+                raise Cancelled(tr("Opération annulée."))
             data = self.read_block(first_kb + i)
             if data is None:
-                raise RadioError(f"La radio a refusé la lecture à 0x{(first_kb + i) * BLOCK:06X}.")
+                raise RadioError(tr('La radio a refusé la lecture à 0x{0:06X}.').format((first_kb + i) * BLOCK))
             out.extend(data)
             if progress:
                 progress(i + 1, nblocks, label)
@@ -193,7 +194,7 @@ class NormalLink:
         n = len(data) // BLOCK
         for i in range(n):
             if cancel and cancel():
-                raise Cancelled("Opération annulée (la région en cours est partiellement écrite).")
+                raise Cancelled(tr("Opération annulée (la région en cours est partiellement écrite)."))
             cmd = bytearray(BLOCK + 4)
             cmd[0] = region_id
             cmd[1] = (i >> 8) & 0xFF
@@ -203,9 +204,9 @@ class NormalLink:
             self.ser.write(bytes(cmd))
             r = self._read_exact(1)
             if not r:
-                raise RadioError(f"Pas d'accusé de réception de la radio ({label}, bloc {i}).")
+                raise RadioError(tr("Pas d'accusé de réception de la radio ({0}, bloc {1}).").format(label, i))
             if r[0] != ACK:
-                raise RadioError(f"Réponse inattendue 0x{r[0]:02X} de la radio ({label}, bloc {i}).")
+                raise RadioError(tr('Réponse inattendue 0x{0:02X} de la radio ({1}, bloc {2}).').format(r[0], label, i))
             if progress:
                 progress(i + 1, n, label)
 
@@ -224,7 +225,7 @@ class BootLink:
         ser = _open_serial(port, timeout=0.1, bootloader=True)
         if time.monotonic() - t0 > 1.0:
             ser.close()
-            raise RadioError("Le port série semble bloqué : débranchez et rebranchez le câble USB.")
+            raise RadioError(tr("Le port série semble bloqué : débranchez et rebranchez le câble USB."))
         return cls(ser)
 
     def close(self):
@@ -256,7 +257,7 @@ class BootLink:
         deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline:
             if cancel and cancel():
-                raise Cancelled("Opération annulée.")
+                raise Cancelled(tr("Opération annulée."))
             b = self._read_byte()
             if b == -1:
                 try:
@@ -289,10 +290,10 @@ class BootLink:
                 ok = False
                 break
         if ok:
-            log("Liaison établie (procédure officielle). Effacement…")
+            log(tr("Liaison établie (procédure officielle). Effacement…"))
             if self._send_wait(self._cmd5(0x33, 0x05, 0x55), 400):      # jusqu'à ~40 s
                 return True
-        log("Procédure officielle sans réponse, essai de la méthode alternative…")
+        log(tr("Procédure officielle sans réponse, essai de la méthode alternative…"))
         return self._send_wait(self._cmd5(0x00, 0x00, 0x55), 400)
 
     def write_chunk(self, offset: int, firmware: bytes) -> bool:
@@ -310,20 +311,17 @@ class BootLink:
 def check_firmware_file(data: bytes) -> Optional[str]:
     """Retourne un message d'erreur, ou None si le fichier semble acceptable."""
     if not data:
-        return "Le fichier est vide."
+        return tr("Le fichier est vide.")
     if len(data) > FIRMWARE_MAX_SIZE:
-        return (f"Fichier trop gros ({len(data)} octets) : un firmware MCU du RT-4D fait "
-                f"au plus {FIRMWARE_MAX_SIZE} octets. Ce n'est probablement pas le bon fichier "
-                "(un .exe de mise à jour Radtel ne peut pas être utilisé directement).")
+        return (tr("Fichier trop gros ({0} octets) : un firmware MCU du RT-4D fait au plus {1} octets. Ce n'est probablement pas le bon fichier (un .exe de mise à jour Radtel ne peut pas être utilisé directement).").format(len(data), FIRMWARE_MAX_SIZE))
     if data[:2] == b"MZ":
-        return "C'est un programme Windows (.exe), pas une image firmware .bin."
+        return tr("C'est un programme Windows (.exe), pas une image firmware .bin.")
     if data[:4] in (b"PK\x03\x04", b"Rar!"):
-        return "C'est une archive (zip/rar) : décompressez-la et choisissez le fichier .bin."
+        return tr("C'est une archive (zip/rar) : décompressez-la et choisissez le fichier .bin.")
     # Image ARM Cortex-M : premier mot = pointeur de pile en RAM (0x2000xxxx)
     sp = int.from_bytes(data[0:4], "little")
     if len(data) >= 8 and (sp >> 24) != 0x20:
-        return ("Ce fichier ne ressemble pas à une image firmware ARM (vecteur de pile "
-                f"0x{sp:08X} inattendu).")
+        return (tr('Ce fichier ne ressemble pas à une image firmware ARM (vecteur de pile 0x{0:08X} inattendu).').format(sp))
     return None
 
 
@@ -337,19 +335,18 @@ def flash_firmware(port: str, firmware: bytes, progress: Progress = None,
     if full_image:
         firmware = bytes(firmware) + b"\x00" * (FIRMWARE_MAX_SIZE - len(firmware))
     with BootLink.open(port) as link:
-        log("Recherche du bootloader… (allumez la radio en maintenant le PTT)")
+        log(tr("Recherche du bootloader… (allumez la radio en maintenant le PTT)"))
         if not link.probe(cancel=cancel):
-            raise RadioError("Le bootloader ne répond pas. Éteignez la radio, maintenez le PTT "
-                             "enfoncé et rallumez-la, câble branché, puis réessayez.")
-        log("Bootloader détecté. Effacement de la mémoire du firmware… (jusqu'à 40 s)")
+            raise RadioError(tr("Le bootloader ne répond pas. Éteignez la radio, maintenez le PTT "
+                             "enfoncé et rallumez-la, câble branché, puis réessayez."))
+        log(tr("Bootloader détecté. Effacement de la mémoire du firmware… (jusqu'à 40 s)"))
         if not link.erase(log):
-            raise RadioError("L'effacement a échoué. Rien n'a été écrit ; recommencez la procédure.")
+            raise RadioError(tr("L'effacement a échoué. Rien n'a été écrit ; recommencez la procédure."))
         n = (len(firmware) + BLOCK - 1) // BLOCK
-        log(f"Écriture de {len(firmware)} octets ({n} blocs)…")
+        log(tr('Écriture de {0} octets ({1} blocs)…').format(len(firmware), n))
         for i in range(n):
             if not link.write_chunk(i * BLOCK, firmware):
-                raise RadioError(f"Échec d'écriture au bloc {i}/{n}. NE DÉBRANCHEZ PAS : "
-                                 "relancez le flash en mode bootloader, il reste disponible.")
+                raise RadioError(tr("Échec d'écriture au bloc {0}/{1}. NE DÉBRANCHEZ PAS : relancez le flash en mode bootloader, il reste disponible.").format(i, n))
             if progress:
-                progress(i + 1, n, "Firmware")
-        log("Firmware écrit. Éteignez puis rallumez la radio normalement.")
+                progress(i + 1, n, tr("Firmware"))
+        log(tr("Firmware écrit. Éteignez puis rallumez la radio normalement."))

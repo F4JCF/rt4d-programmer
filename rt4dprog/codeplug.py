@@ -6,6 +6,7 @@ octets inconnus sont préservés.
 """
 
 from __future__ import annotations
+from .i18n import N_, tr
 
 import struct
 import unicodedata
@@ -16,8 +17,8 @@ from . import layout as L
 from . import tones
 
 ANALOG_MODS = ["FM", "AM", "SSB"]
-CONTACT_TYPES = ["Privé", "Groupe", "Tous"]
-RX_TX = ["RX+TX", "RX seul", "TX seul"]
+CONTACT_TYPES = [N_("Privé"), N_("Groupe"), N_("Tous")]        # clés (CSV) ; affichage via tr()
+RX_TX = ["RX+TX", tr("RX seul"), tr("TX seul")]
 
 
 # ───────────────────────────── utilitaires ─────────────────────────────
@@ -307,8 +308,7 @@ class Codeplug:
         if len(image) == L.FILE_SIZE_LEGACY:
             image = bytes(image) + b"\xFF" * (L.FILE_SIZE - L.FILE_SIZE_LEGACY)
         if len(image) != L.FILE_SIZE:
-            raise ValueError(f"Taille de fichier inattendue ({len(image)} octets, attendu {L.FILE_SIZE}). "
-                             "Ce n'est pas un codeplug RT-4D au format .4rdmf.")
+            raise ValueError(tr("Taille de fichier inattendue ({0} octets, attendu {1}). Ce n'est pas un codeplug RT-4D au format .4rdmf.").format(len(image), L.FILE_SIZE))
         self.image = bytearray(image)
         self.parse()
 
@@ -450,21 +450,21 @@ class Codeplug:
         """Contrôles avant écriture : liste de problèmes (vide = OK)."""
         pb = []
         for slot, ch in sorted(self.channels.items()):
-            lab = f"Canal {slot + 1} « {ch.name} »"
+            lab = tr('Canal {0} « {1} »').format(slot + 1, ch.name)
             for nm, f in (("RX", ch.rx), ("TX", ch.tx)):
                 if f and not (1_800_000 <= f <= 100_000_000):
-                    pb.append(f"{lab} : fréquence {nm} {fmt_mhz(f)} MHz hors plage (18–1000 MHz).")
+                    pb.append(tr('{0} : fréquence {1} {2} MHz hors plage (18–1000 MHz).').format(lab, nm, fmt_mhz(f)))
             if not ch.rx:
-                pb.append(f"{lab} : fréquence RX manquante.")
+                pb.append(tr('{0} : fréquence RX manquante.').format(lab))
             if not ch.analog:
                 if not 0 <= ch.color_code <= 15:
-                    pb.append(f"{lab} : code couleur invalide.")
+                    pb.append(tr('{0} : code couleur invalide.').format(lab))
                 if ch.contact is not None and ch.contact not in self.contacts:
-                    pb.append(f"{lab} : contact inexistant.")
+                    pb.append(tr('{0} : contact inexistant.').format(lab))
         for slot, z in self.zones.items():
             if len(z.channels) > L.ZN_CH_MAX:
-                pb.append(f"Zone « {z.name} » : plus de {L.ZN_CH_MAX} canaux.")
+                pb.append(tr('Zone « {0} » : plus de {1} canaux.').format(z.name, L.ZN_CH_MAX))
         for slot, c in self.contacts.items():
             if not 0 < c.dmr_id <= 16_777_215:
-                pb.append(f"Contact « {c.name} » : ID DMR invalide ({c.dmr_id}).")
+                pb.append(tr('Contact « {0} » : ID DMR invalide ({1}).').format(c.name, c.dmr_id))
         return pb

@@ -7,6 +7,7 @@ Envoi par blocs de 1 Ko avec la commande 0xA4 ; la radio répond 0x06 à chaque 
 """
 
 from __future__ import annotations
+from .i18n import tr
 
 import csv
 import io
@@ -56,7 +57,7 @@ def parse_csv_text(text: str) -> list[Entry]:
     reader = csv.reader(io.StringIO(text), delimiter=delim)
     header = next(reader, None)
     if not header:
-        raise RadioError("Le fichier CSV est vide.")
+        raise RadioError(tr("Le fichier CSV est vide."))
     c_id = _col(header, "radio id", "radioid", "dmr id", "id", "dmrid")
     c_call = _col(header, "callsign", "call", "indicatif")
     c_first = _col(header, "first name", "firstname", "prenom", "prénom")
@@ -66,7 +67,7 @@ def parse_csv_text(text: str) -> list[Entry]:
     c_state = _col(header, "state", "region", "région")
     c_country = _col(header, "country", "pays")
     if c_id is None or c_call is None:
-        raise RadioError("Colonnes « Radio ID » et « Callsign » introuvables dans ce CSV.")
+        raise RadioError(tr("Colonnes « Radio ID » et « Callsign » introuvables dans ce CSV."))
 
     def g(row, i):
         return row[i] if i is not None and i < len(row) else ""
@@ -87,7 +88,7 @@ def parse_csv_text(text: str) -> list[Entry]:
                          _clean(g(row, c_city)), _clean(g(row, c_state)),
                          _clean(g(row, c_country))))
     if not out:
-        raise RadioError("Aucune entrée valide trouvée dans ce CSV.")
+        raise RadioError(tr("Aucune entrée valide trouvée dans ce CSV."))
     return out
 
 
@@ -99,7 +100,7 @@ def load_csv(path: str) -> list[Entry]:
             return parse_csv_text(raw.decode(enc))
         except UnicodeDecodeError:
             continue
-    raise RadioError("Encodage du fichier non reconnu.")
+    raise RadioError(tr("Encodage du fichier non reconnu."))
 
 
 def cache_path() -> str:
@@ -146,7 +147,7 @@ def download_radioid(progress: Progress = None, cancel: CancelCheck = None,
         ctx = ssl.create_default_context(cafile=certifi.where())
     except ImportError:
         ctx = ssl.create_default_context()
-    log("Téléchargement de la base RadioID.net…")
+    log(tr("Téléchargement de la base RadioID.net…"))
     req = urllib.request.Request(RADIOID_URL, headers={"User-Agent": "RT4D-Programmer"})
     try:
         with urllib.request.urlopen(req, context=ctx, timeout=60) as r:
@@ -154,19 +155,18 @@ def download_radioid(progress: Progress = None, cancel: CancelCheck = None,
             buf = bytearray()
             while True:
                 if cancel and cancel():
-                    raise Cancelled("Téléchargement annulé.")
+                    raise Cancelled(tr("Téléchargement annulé."))
                 chunk = r.read(65536)
                 if not chunk:
                     break
                 buf.extend(chunk)
                 if progress:
-                    progress(len(buf) // 1024, max(total // 1024, len(buf) // 1024), "Téléchargement (Ko)")
+                    progress(len(buf) // 1024, max(total // 1024, len(buf) // 1024), tr("Téléchargement (Ko)"))
     except Cancelled:
         raise
     except Exception as e:
-        raise RadioError(f"Téléchargement impossible : {e}\n\nVous pouvez télécharger le fichier "
-                         f"vous-même ({RADIOID_URL}) puis l'ouvrir avec « Ouvrir un CSV ».") from e
-    log(f"{len(buf) // 1024} Ko reçus, analyse…")
+        raise RadioError(tr("Téléchargement impossible : {0}\n\nVous pouvez télécharger le fichier vous-même ({1}) puis l'ouvrir avec « Ouvrir un CSV ».").format(e, RADIOID_URL)) from e
+    log(tr('{0} Ko reçus, analyse…').format(len(buf) // 1024))
     entries = parse_csv_text(buf.decode("utf-8-sig", "replace"))
     save_cache(bytes(buf))
     return entries
@@ -187,7 +187,7 @@ def build_payload(entries: Iterable[Entry]) -> bytes:
         lines.append(f"{e.dmr_id},{e.callsign},{e.name},{e.city},{e.state},{e.country}\n")
     body = "".join(lines).encode("gbk", "replace")
     if len(body) > MAX_BYTES:
-        raise RadioError(f"Carnet trop volumineux ({len(body) // 1024} Ko) : limitez les pays.")
+        raise RadioError(tr('Carnet trop volumineux ({0} Ko) : limitez les pays.').format(len(body) // 1024))
     total = len(body) + 4
     return total.to_bytes(4, "big") + body
 
@@ -209,14 +209,14 @@ def write_addressbook(port: str, payload: bytes, progress: Progress = None,
         link.ser.write(S.CONNECT if fmt == "stock" else bytes([0x34, 0x00, 0x00, 0x10, 0x44]))
         r = link._read_exact(1)
         if not r or r[0] != 0x06:
-            raise RadioError("La radio n'a pas accepté l'ouverture de la session.")
+            raise RadioError(tr("La radio n'a pas accepté l'ouverture de la session."))
         n = (len(payload) + BLOCK - 1) // BLOCK
-        log(f"Envoi de {len(payload) // 1024} Ko ({n} blocs)…")
+        log(tr('Envoi de {0} Ko ({1} blocs)…').format(len(payload) // 1024, n))
         for i in range(n):
             if cancel and cancel():
                 link.ser.write(S.END)
-                raise Cancelled("Envoi annulé : le carnet de la radio est incomplet, "
-                                "relancez l'envoi pour le terminer.")
+                raise Cancelled(tr("Envoi annulé : le carnet de la radio est incomplet, "
+                                "relancez l'envoi pour le terminer."))
             pkt = bytearray(BLOCK + 4)
             pkt[0] = 0xA4
             pkt[1] = (i >> 8) & 0xFF
@@ -231,18 +231,18 @@ def write_addressbook(port: str, payload: bytes, progress: Progress = None,
             link.ser.write(bytes(pkt))
             r = link._read_exact(1)
             if not r:
-                raise RadioError(f"Pas de réponse de la radio (bloc {i + 1}/{n}).")
+                raise RadioError(tr('Pas de réponse de la radio (bloc {0}/{1}).').format(i + 1, n))
             if r[0] == 0xA4:
-                raise RadioError("La radio indique que sa mémoire flash ne convient pas "
-                                 "pour le carnet d'adresses.")
+                raise RadioError(tr("La radio indique que sa mémoire flash ne convient pas "
+                                 "pour le carnet d'adresses."))
             if r[0] == 0x4A:
-                raise RadioError("La mémoire du carnet d'adresses de la radio est pleine : "
-                                 "limitez les pays.")
+                raise RadioError(tr("La mémoire du carnet d'adresses de la radio est pleine : "
+                                 "limitez les pays."))
             if r[0] != 0x06:
-                raise RadioError(f"Erreur de communication (réponse 0x{r[0]:02X}, bloc {i + 1}).")
+                raise RadioError(tr('Erreur de communication (réponse 0x{0:02X}, bloc {1}).').format(r[0], i + 1))
             if progress:
-                progress(i + 1, n, "Carnet d'adresses")
+                progress(i + 1, n, tr("Carnet d'adresses"))
         link.ser.write(S.END)
-        log("Carnet d'adresses envoyé.")
+        log(tr("Carnet d'adresses envoyé."))
     finally:
         link.close()

@@ -1,92 +1,98 @@
 # RT4D Programmer
 
-Ce logiciel programme le talkie-walkie **Radtel RT-4D** sous **Windows et Linux**. Il reconnaît automatiquement deux firmwares :
+This program programs the **Radtel RT-4D** handheld radio on **Windows and Linux**. It automatically recognises two firmwares:
 
-- le **firmware officiel Radtel**, à partir de la V3.18 (testé avec la V3.22 ; la V3.25 utilise la même organisation de la mémoire). Les données sont lues et écrites exactement comme le fait le logiciel officiel Radtel (CPS V2.07) ;
-- l'**ancien firmware officiel Radtel** (V3.17 et antérieurs, testé avec la V3.14) : lecture et écriture, avec la même séquence que le logiciel Radtel CPS V1.19. Après une mise à jour du firmware, *Fichier > Importer un codeplug d'ancien firmware* convertit aussi un ancien codeplug au nouveau format ;
-- le firmware communautaire **REFW** de Dual Tachyon, à partir de la beta 41.
+- the **official Radtel firmware**, from V3.18 onwards (tested with V3.22; V3.25 uses the same memory layout). Data is read and written exactly as the official Radtel software (CPS V2.07) does;
+- the **old official Radtel firmware** (V3.17 and earlier, tested with V3.14): read and write, using the same sequence as the Radtel CPS V1.19 software. After a firmware update, *File > Import a codeplug from an old firmware* also converts an old codeplug to the new format;
+- the community firmware **REFW** by Dual Tachyon, from beta 41 onwards.
 
-## Fonctions
+## Features
 
-- **Lire et écrire le codeplug** par le câble USB :
-  - canaux analogiques (FM/AM/SSB) et numériques DMR ;
-  - contacts DMR ;
-  - groupes RX ;
-  - zones, avec le choix des canaux balayés ;
-  - ID et nom de la radio.
-- **Sauvegarde automatique** : avant chaque écriture, le logiciel relit la radio et enregistre son contenu dans un fichier `.4rdmf`.
-- **Réglages des touches** (firmware officiel) : action des touches latérales, de la touche alarme et des appuis longs 0 à 9, parmi les 41 fonctions proposées par Radtel.
-- **Menu démarrage** (firmware officiel) : message d'accueil et sa position, logo, bip, mode de travail et zone des voies A/B à l'allumage, affichage (nom, fréquence ou canal), luminosité, rétroéclairage, contraste, sons et voyants.
-- **Réglages radio** (firmware officiel et firmware F4JCF) : les réglages des menus Réglages, Analogique et Numérique du poste (double veille, pas, sans relais, économie, balayage, type d'alarme, squelch, bips, gains micro et haut-parleur, DTMF, VOX, débruiteur DMR…), avec les mêmes choix que dans la radio et le numéro de l'entrée du menu.
-- **Codes DTMF** (firmware officiel et firmware F4JCF) : liste DTMF-01 à DTMF-16 (codes envoyés au début ou à la fin de l'émission, choisis par « Choix DTMF ») et les 4 codes de commande à distance (blocage, mise hors service, réveil, 4e commande), 15 caractères 0-9, A-D, *, # au plus. Rangés dans les réglages du poste (octet 522, 20 fiches de 16 octets : 15 caractères puis la longueur).
-- **Réglages des modes F4JCF** (Radio → Réglages des modes F4JCF, firmware F4JCF15 ou plus récent) : canaux des touches 1 à 4 du mode SATER, valeurs de départ de la balise d'exercice (indicatif, intervalle, ton long, hauteur, numéro) et période du rappel d'indicatif (ou arrêt). Ils sont rangés à côté du logo de démarrage (2e Ko du secteur 0x100000, région 0x9A) ; le logo est relu et réécrit à l'identique, le secteur d'origine est enregistré avant l'écriture, puis relu et comparé. Le poste les lit à l'allumage ; s'ils sont absents ou abîmés, il garde les valeurs d'origine.
-- **Logo de démarrage** (Radio → Logo de démarrage) : image de 128 × 64 points affichée à l'allumage. Ouverture d'une image (PNG, JPG, BMP…) convertie en noir et blanc (mise en place, contraste, tramage, inversion), texte en option, aperçu à l'échelle de l'écran, enregistrement en PNG ou .bin. Le logo d'origine est enregistré avant l'écriture et les réglages des modes F4JCF rangés à côté sont conservés.
-- **Calibration du poste** (Radio → Calibration) : consultation des tables d'usine (polarisation de l'ampli d'émission en puissance haute et basse, squelch large et étroit, tous les 5 MHz). La modification est verrouillée : l'opérateur doit donner son indicatif, recopier une phrase de confirmation et cocher l'avertissement, puis la recopier encore avant l'écriture. Seules les bandes VHF 136-174 et UHF 400-480 MHz et ces 6 tables sont modifiables, avec un écart limité par rapport à l'origine. La calibration et la copie de secours de la radio sont enregistrées sur l'ordinateur avant chaque écriture, la calibration écrite est relue et comparée, chaque opération est notée dans `journal-calibration.txt`, et « Restaurer une calibration enregistrée » remet l'origine.
-- **Limites de fréquences** (firmware officiel) : les 4 plages du poste, pour interdire l'émission sur certaines fréquences. Un bouton limite l'émission aux bandes radioamateur 144-146 et 430-440 MHz. L'onglet signale les canaux qui ne pourront plus émettre. Par défaut, le poste peut émettre de 18 à 1000 MHz (sauf 108-136 MHz, toujours refusé).
-- **Onglet « Carnet adresse DMR »** : bouton de mise à jour de la liste RadioID.net (gardée sur le PC), recherche, choix des pays, puis envoi à la radio, qui affiche l'indicatif et le nom des correspondants.
-- **Sauvegarde Nextcloud** (Fichier → Sauvegarde Nextcloud), comme dans CAT Pilot : le dossier des sauvegardes, le codeplug ouvert et les réglages (sans le mot de passe) sont envoyés sur votre Nextcloud, ou un autre serveur WebDAV, une fois par jour et après chaque nouvelle sauvegarde. Seuls les fichiers nouveaux partent, et rien n'est effacé sur le serveur.
-- **Sauvegarde complète de la flash** (4 Mo) et **restauration**. Par défaut, la calibration est préservée. La restauration utilise la carte mémoire du firmware présent dans la radio (REFW ou officiel Radtel), et elle refuse une sauvegarde qui vient d'un autre firmware.
-- **Police avec accents** (firmware officiel) : 7 caractères inutilisés de la police du poste deviennent é è ê à ç î É, pour le firmware traduit en français avec accents. L'ancienne police est enregistrée avant l'écriture, et la police écrite est relue. L'option **Accents dans les noms** permet alors d'écrire é è ê à ç î É dans les noms de canaux, zones, contacts et groupes.
-- **Flash du firmware** pour mettre à jour la radio ou revenir à une version antérieure. Il accepte directement le paquet officiel Radtel (le zip « RT-4D Upgrade Vx_xx_xxxxxx.zip » ou le .exe qu'il contient) : le firmware y est extrait sans lancer l'outil Radtel, puis flashé avec la même procédure que celle-ci. Un fichier `.bin` (REFW, firmware F4JCF…) est aussi accepté. La **bibliothèque de firmwares** (dossier `firmwares` des sauvegardes) range les versions disponibles ; chacune est identifiée par son empreinte SHA-256 (versions F4JCF connues) et contrôlée avant le flash (taille d'une image F4JCF, vecteurs de démarrage). La fenêtre rappelle la date de la dernière sauvegarde complète et le dernier firmware flashé, et chaque flash est noté dans `journal-firmware.txt`.
-- **Triangulation SATER** (Outils → Triangulation SATER) : saisie des relevés du carnet du mode SATER du firmware F4JCF (position en degrés décimaux ou locator, azimut), calcul du point où les relèvements se croisent (moindres carrés, avec la distance à chaque station et l'écart moyen), carte avec fond OpenStreetMap facultatif, déclinaison magnétique, export KML (Google Earth) et CSV.
-- **Import d'un plan de fréquences** (Fichier → Importer un plan de fréquences) : export CHIRP, liste de relais ou tableur en CSV (colonnes reconnues en français ou en anglais : Fréquence, Nom, TX, Décalage, Sous-ton, Mode, Puissance…), ou texte simple (« 145,500 S20 »). Aperçu avant l'ajout, canaux placés dans les emplacements libres à partir d'un numéro choisi, zone créée en option, doublons sautés, canaux hors bandes radioamateur mis en « RX seul ».
-- **Import et export CSV** des canaux et des contacts. Le séparateur « ; » s'ouvre directement dans Excel ou LibreOffice.
-- Fichiers : `.rt4d` pour le firmware officiel, `.4rdmf` (compatible RT4D Editor) pour REFW. Une sauvegarde complète `.bin` peut aussi être ouverte, pour consulter son contenu.
+- **Read and write the codeplug** over the USB cable:
+  - analog channels (FM/AM/SSB) and DMR digital channels;
+  - DMR contacts;
+  - RX groups;
+  - zones, with the choice of scanned channels;
+  - radio ID and name.
+- **Automatic backup**: before each write, the program reads the radio back and saves its content to a `.4rdmf` file.
+- **Key settings** (official firmware): action of the side keys, the alarm key and the long presses of keys 0 to 9, among the 41 functions offered by Radtel.
+- **Startup menu** (official firmware): welcome message and its position, logo, beep, working mode and zone of channels A/B at power-on, display (name, frequency or channel), brightness, backlight, contrast, sounds and indicators.
+- **Radio settings** (official firmware and F4JCF firmware): the settings of the radio's Settings, Analog and Digital menus (dual watch, step, no repeater, power saving, scan, alarm type, squelch, beeps, microphone and speaker gains, DTMF, VOX, DMR noise reduction…), with the same choices as in the radio and the menu entry number.
+- **DTMF codes** (official firmware and F4JCF firmware): list DTMF-01 to DTMF-16 (codes sent at the start or end of transmission, chosen by “DTMF choice”) and the 4 remote-control codes (lock, kill, wake-up, 4th command), 15 characters 0-9, A-D, *, # at most. Stored in the radio settings (byte 522, 20 records of 16 bytes: 15 characters then the length).
+- **F4JCF mode settings** (Radio → F4JCF mode settings, firmware F4JCF15 or newer): channels of keys 1 to 4 of SATER mode, start values of the exercise beacon (callsign, interval, long tone, pitch, number) and callsign reminder period (or off). They are stored next to the boot logo (2nd KB of sector 0x100000, region 0x9A); the logo is read back and rewritten unchanged, the original sector is saved before writing, then read back and compared. The radio reads them at power-on; if they are missing or damaged, it keeps the original values.
+- **Boot logo** (Radio → Boot logo): 128 × 64 dot image shown at power-on. Open an image (PNG, JPG, BMP…) converted to black and white (placement, contrast, dithering, inversion), optional text, preview at screen scale, save as PNG or .bin. The original logo is saved before writing and the F4JCF mode settings stored next to it are kept.
+- **Radio calibration** (Radio → Radio calibration): view the factory tables (transmit amplifier bias at high and low power, wide and narrow squelch, every 5 MHz). Modification is locked: the operator must give their callsign, copy a confirmation phrase and tick the warning, then copy it again before writing. Only the VHF 136-174 and UHF 400-480 MHz bands and these 6 tables can be modified, with a limited deviation from the original. The radio's calibration and backup copy are saved on the computer before each write, the written calibration is read back and compared, each operation is recorded in `journal-calibration.txt`, and “Restore a saved calibration” puts the original back.
+- **Frequency limits** (official firmware): the radio's 4 ranges, to forbid transmission on certain frequencies. One button limits transmission to the amateur bands 144-146 and 430-440 MHz. The tab flags the channels that will no longer be able to transmit. By default, the radio can transmit from 18 to 1000 MHz (except 108-136 MHz, always refused).
+- **“DMR address book” tab**: button to update the RadioID.net list (kept on the PC), search, country selection, then send to the radio, which shows the callsign and name of correspondents.
+- **Nextcloud backup** (File → Nextcloud backup), as in CAT Pilot: the backup folder, the open codeplug and the settings (without the password) are sent to your Nextcloud, or another WebDAV server, once a day and after each new backup. Only new files are sent, and nothing is deleted on the server.
+- **Full flash backup** (4 MB) and **restore**. By default, the calibration is preserved. Restore uses the memory map of the firmware in the radio (REFW or official Radtel), and it refuses a backup that comes from another firmware.
+- **Font with accents** (official firmware): 7 unused characters of the radio's font become é è ê à ç î É, for the firmware translated into French with accents. The old font is saved before writing, and the written font is read back. The **Accents in names** option then allows writing é è ê à ç î É in channel, zone, contact and group names.
+- **Firmware flash** to update the radio or go back to an earlier version. It directly accepts the official Radtel package (the “RT-4D Upgrade Vx_xx_xxxxxx.zip” or the .exe it contains): the firmware is extracted without running the Radtel tool, then flashed with the same procedure. A `.bin` file (REFW, F4JCF firmware…) is also accepted. The **firmware library** (`firmwares` folder of the backups) stores the available versions; each is identified by its SHA-256 fingerprint (known F4JCF versions) and checked before flashing (size of an F4JCF image, boot vectors). The window shows the date of the last full backup and the last firmware flashed, and each flash is recorded in `journal-firmware.txt`.
+- **SATER triangulation** (Tools → SATER triangulation): enter the readings from the SATER mode log of the F4JCF firmware (position in decimal degrees or locator, azimuth), computation of the point where the bearings cross (least squares, with the distance to each station and the mean error), map with optional OpenStreetMap background, magnetic declination, KML (Google Earth) and CSV export.
+- **Frequency plan import** (File → Import a frequency plan): CHIRP export, repeater list or spreadsheet as CSV (columns recognised in French or English: Frequency, Name, TX, Offset, Subtone, Mode, Power…), or plain text (“145.500 S20”). Preview before adding, channels placed in free slots from a chosen number, optional zone creation, duplicates skipped, channels outside the amateur bands set to “RX only”.
+- **CSV import and export** of channels and contacts. The “;” separator opens directly in Excel or LibreOffice.
+- Files: `.rt4d` for the official firmware, `.4rdmf` (compatible with RT4D Editor) for REFW. A full `.bin` backup can also be opened to view its content.
 
 ## Installation
 
-Dans la page **Releases** du dépôt :
+From the repository's **Releases** page:
 
-- Windows : `RT4D-Programmer-Setup-x.y.z.exe` installe le logiciel dans votre profil (sans droits administrateur), avec un raccourci. Vous pouvez aussi lancer directement `RT4D-Programmer.exe`. Si SmartScreen affiche un avertissement, cliquez sur « Informations complémentaires » puis « Exécuter quand même ».
-- Linux : décompressez `RT4D-Programmer-Linux.zip` puis lancez `sh install.sh`. Le logiciel est copié dans `~/.local/bin`, avec son icône dans le menu des applications et sur le bureau. Vous pouvez aussi lancer directement `RT4D-Programmer-Linux` (rendez-le exécutable) : l'icône et l'entrée de menu sont alors ajoutées au premier lancement. Il peut être nécessaire de lancer une fois :
+- Windows: `RT4D-Programmer-Setup-x.y.z.exe` installs the program in your profile (no administrator rights), with a shortcut. You can also run `RT4D-Programmer.exe` directly. If SmartScreen shows a warning, click “More info” then “Run anyway”.
+- Linux: unzip `RT4D-Programmer-Linux.zip` then run `sh install.sh`. The program is copied to `~/.local/bin`, with its icon in the applications menu and on the desktop. You can also run `RT4D-Programmer-Linux` directly (make it executable): the icon and menu entry are then added on first launch. You may need to run once:
   ```
-  sudo usermod -aG dialout $USER      # accès au port série (fermez puis rouvrez la session)
-  sudo apt install libxcb-cursor0     # nécessaire à l'interface Qt sur certaines distributions
+  sudo usermod -aG dialout $USER      # serial port access (log out and back in)
+  sudo apt install libxcb-cursor0     # needed by the Qt interface on some distributions
   ```
 
-Le câble USB du RT-4D crée un port COM (Windows) ou `/dev/ttyUSB0` / `/dev/ttyACM0` (Linux).
+The RT-4D's USB cable creates a COM port (Windows) or `/dev/ttyUSB0` / `/dev/ttyACM0` (Linux).
 
-Ensuite, les mises à jour fonctionnent comme dans CAT Pilot : au démarrage, une fenêtre propose « Mettre à jour maintenant », « Plus tard » ou « Ignorer cette version ». Le menu **Mise à jour** passe en orange tant qu'une version attend (vérification discrète toutes les 6 heures). Le nouvel exécutable est téléchargé, contrôlé par son empreinte SHA-256, puis remplace l'ancien à la fermeture du logiciel, qui redémarre tout seul.
+Updates then work as in CAT Pilot: at startup, a window offers “Update now”, “Later” or “Ignore this version”. The **Update** menu turns orange while a version is waiting (discreet check every 6 hours). The new executable is downloaded, checked against its SHA-256 fingerprint, then replaces the old one when the program is closed, and it restarts by itself.
 
-## Utilisation
+## Usage
 
-1. Allumez la radio **normalement**, câble branché, puis choisissez le port.
-2. **Radio → Tester la connexion** : le logiciel indique le firmware détecté.
-3. **Radio → Lire la radio**, puis modifiez les canaux, contacts, groupes RX et zones.
-4. **Fichier → Enregistrer** pour garder une copie, puis **Radio → Écrire dans la radio**.
+1. Switch the radio on **normally**, cable plugged in, then choose the port.
+2. **Radio → Test the connection**: the program shows the detected firmware.
+3. **Radio → Read the radio**, then edit channels, contacts, RX groups and zones.
+4. **File → Save** to keep a copy, then **Radio → Write to the radio**.
 
-### Changer de firmware
+### Changing firmware
 
-1. **Radio → Sauvegarde complète** (environ 6 minutes) : gardez ce fichier précieusement.
-   Pour une copie de **toute** la mémoire (16 Mo, environ 25 minutes, lecture seule) : **Radio → Sauvegarde de toute la mémoire**. Le fichier de 16 Mo s'utilise aussi pour Restaurer et pour la police (ses 4 premiers Mo).
-2. **Firmware → Flasher un firmware**, puis choisissez le `.bin`.
-3. Éteignez la radio. **Maintenez le PTT** et rallumez-la : l'écran reste éteint (mode bootloader).
-4. Cliquez sur « Flasher » et ne débranchez rien jusqu'à la fin, puis redémarrez la radio normalement.
+1. **Radio → Full flash backup** (about 6 minutes): keep this file safe.
+   For a copy of the **whole** memory (16 MB, about 25 minutes, read-only): **Radio → Backup of the whole memory**. The 16 MB file can also be used for Restore and for the font (its first 4 MB).
+2. **Firmware → Flash a firmware**, then choose the `.bin`.
+3. Switch the radio off. **Hold the PTT** and switch it on again: the screen stays off (bootloader mode).
+4. Click “Flash” and do not unplug anything until the end, then restart the radio normally.
 
-Limites :
+Limits:
 
-- seul le firmware principal (MCU) est flashé, pas celui de la puce DMR ;
-- la puce DMR et la table Unicode (SMS) se mettent à jour avec les outils séparés du paquet Radtel ;
-- après un changement de version REFW, relisez la radio avant d'écrire, car la disposition de la mémoire peut changer d'une beta à l'autre.
+- only the main firmware (MCU) is flashed, not that of the DMR chip;
+- the DMR chip and the Unicode table (SMS) are updated with the separate tools of the Radtel package;
+- after changing REFW version, read the radio again before writing, as the memory layout may change from one beta to the next.
 
-## Sécurité
+## Safety
 
-- L'écriture du codeplug est **bloquée** si le format de la radio n'est pas reconnu, ou s'il ne correspond pas au codeplug ouvert.
-- Avec le firmware officiel, la séquence d'écriture est celle du logiciel Radtel : mot de passe et fin des réglages relus dans la radio, puis toutes les régions écrites dans le même ordre.
-- Les octets inconnus des enregistrements sont conservés tels qu'ils ont été lus.
-- La calibration n'est jamais écrite sans la validation de l'opérateur (indicatif et phrase recopiée deux fois). Modifiez-la seulement avec un wattmètre et une charge fictive.
-- Ce logiciel est fourni **sans aucune garantie**. Faites des sauvegardes.
+- Writing the codeplug is **blocked** if the radio's format is not recognised, or if it does not match the open codeplug.
+- With the official firmware, the write sequence is that of the Radtel software: password and end of settings read back from the radio, then all regions written in the same order.
+- Unknown bytes in records are kept as they were read.
+- The calibration is never written without the operator's validation (callsign and phrase copied twice). Only modify it with a power meter and a dummy load.
+- This program is provided **without any warranty**. Make backups.
 
-## Développement
+## Development
 
 ```
 pip install -r requirements.txt pytest
-python -m pytest tests        # tests avec une radio simulée
+python -m pytest tests        # tests with a simulated radio
 python main.py
 ```
 
-Les exécutables sont compilés par GitHub Actions (`.github/workflows/build.yml`) à chaque envoi sur `main`. La publication est automatique : quand le numéro de version de `rt4dprog/__init__.py` change, le tag `vX.Y.Z` et la release sont créés avec les zips Windows et Linux.
+### Languages
 
-## Licence
+The interface is available in French, English, Spanish, Italian and German (menu **Help → Langue / Language**, applied on restart; the system language by default). Each language is a JSON file in `rt4dprog/lang/` (`{"_name": "Español", "strings": {"texte français": "traducción"}}`): French is the key, and a missing text stays in French.
 
-GPL v3. Le protocole série est adapté des outils de Dual Tachyon (Apache 2.0) : voir `NOTICE`.
+To add a language: copy `rt4dprog/lang/en.json` to `xx.json`, translate the values and change `_name`; it appears in the menu by itself. In the code, every displayed text is written `tr("texte français")` (`N_("…")` for data translated at display time). `python tools/i18n_keys.py` lists the missing texts (`--update` adds them to each file, to be translated). The exercise report (HTML), the KML/GPX exports and the radio's menu names stay in French.
+
+The executables are built by GitHub Actions (`.github/workflows/build.yml`) on every push to `main`. Publishing is automatic: when the version number in `rt4dprog/__init__.py` changes, the `vX.Y.Z` tag and the release are created with the Windows and Linux zips.
+
+## License
+
+GPL v3. The serial protocol is adapted from the Dual Tachyon tools (Apache 2.0): see `NOTICE`.

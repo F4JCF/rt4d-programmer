@@ -1,6 +1,7 @@
 """Vérification des mises à jour sur GitHub (releases du dépôt)."""
 
 from __future__ import annotations
+from .i18n import tr
 
 import json
 import ssl
