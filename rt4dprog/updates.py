@@ -44,7 +44,8 @@ def latest_release(timeout: float = 8.0) -> Optional[dict]:
     tag = data.get("tag_name") or ""
     if not tag:
         return None
-    want = "Windows" if sys.platform.startswith("win") else "Linux"
+    want = ("Windows" if sys.platform.startswith("win")
+            else "macOS" if sys.platform == "darwin" else "Linux")
     download = next((a.get("browser_download_url") for a in data.get("assets", [])
                      if want in a.get("name", "")), None)
     return {"version": tag.lstrip("vV"), "page": data.get("html_url") or RELEASES_PAGE,

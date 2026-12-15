@@ -15,6 +15,7 @@ dans RT-4D-SPIFlash-CLI et radtel-rt-4d-flasher-cli :
 from __future__ import annotations
 from .i18n import tr
 
+import sys
 import time
 from typing import Callable, Optional
 
@@ -55,6 +56,9 @@ def list_ports() -> list[tuple[str, str]]:
         if desc == "n/a":
             desc = ""
         out.append((p.device, desc))
+    if sys.platform == "darwin":            # macOS : /dev/cu.X pour ouvrir un port, /dev/tty.X bloque à l'ouverture
+        cu = {d[len("/dev/cu."):] for d, _ in out if d.startswith("/dev/cu.")}
+        out = [(d, desc) for d, desc in out if not (d.startswith("/dev/tty.") and d[len("/dev/tty."):] in cu)]
     return out
 
 

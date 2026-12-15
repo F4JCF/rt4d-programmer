@@ -1,6 +1,6 @@
 # RT4D Programmer
 
-This program programs the **Radtel RT-4D** handheld radio on **Windows and Linux**. It automatically recognises two firmwares:
+This program programs the **Radtel RT-4D** handheld radio on **Windows, Linux and macOS**. It automatically recognises two firmwares:
 
 - the **official Radtel firmware**, from V3.18 onwards (tested with V3.22; V3.25 uses the same memory layout). Data is read and written exactly as the official Radtel software (CPS V2.07) does;
 - the **old official Radtel firmware** (V3.17 and earlier, tested with V3.14): read and write, using the same sequence as the Radtel CPS V1.19 software. After a firmware update, *File > Import a codeplug from an old firmware* also converts an old codeplug to the new format;
@@ -44,7 +44,9 @@ From the repository's **Releases** page:
   sudo apt install libxcb-cursor0     # needed by the Qt interface on some distributions
   ```
 
-The RT-4D's USB cable creates a COM port (Windows) or `/dev/ttyUSB0` / `/dev/ttyACM0` (Linux).
+- macOS: unzip `RT4D-Programmer-macOS.zip` and move `RT4D-Programmer.app` to Applications. The app is not signed by Apple (only ad-hoc signed), so the first time use right-click → **Open** → Open, or run `xattr -cr RT4D-Programmer.app` once. Updates are not installed automatically on macOS: the Update menu opens the download page.
+
+The RT-4D's USB cable creates a COM port (Windows) or `/dev/ttyUSB0` / `/dev/ttyACM0` (Linux), or `/dev/cu.usbserial-*` / `/dev/cu.usbmodem*` (macOS).
 
 Updates then work as in CAT Pilot: at startup, a window offers “Update now”, “Later” or “Ignore this version”. The **Update** menu turns orange while a version is waiting (discreet check every 6 hours). The new executable is downloaded, checked against its SHA-256 fingerprint, then replaces the old one when the program is closed, and it restarts by itself.
 
