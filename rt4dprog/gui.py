@@ -1,6 +1,7 @@
 """Fenêtre principale de RT4D Programmer."""
 
 from __future__ import annotations
+from . import i18n
 from .i18n import N_, tr
 
 import datetime
@@ -11,7 +12,7 @@ import traceback
 from PySide6.QtCore import (QAbstractTableModel, QModelIndex, QObject, QSettings, Qt, QThread,
                             QTimer, QUrl, Signal)
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtGui import QAction, QColor, QFont, QIcon, QKeySequence, QPainter
+from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QIcon, QKeySequence, QPainter
 from PySide6.QtWidgets import (QApplication, QCheckBox, QMenuBar, QProgressDialog, QComboBox, QDialog, QDialogButtonBox,
                                QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
                                QListWidget, QListWidgetItem, QAbstractItemView, QSplitter,
@@ -866,6 +867,15 @@ class MainWindow(QMainWindow):
         m = self.menuBar().addMenu(tr("&Aide"))
         self._act(m, tr("Mode d'emploi"), self.show_help, "F1")
         m.addSeparator()
+        lm = m.addMenu(tr("Langue") + " / Language")
+        grp = QActionGroup(self)
+        for code, name in i18n.available().items():
+            a = lm.addAction(name)
+            a.setCheckable(True)
+            a.setChecked(code == i18n.current())
+            grp.addAction(a)
+            a.triggered.connect(lambda _=False, c=code: self.set_language(c))
+        m.addSeparator()
         if sys.platform.startswith("linux") and getattr(sys, "frozen", False):
             self._act(m, tr("Ajouter l'icône sur le bureau"), self.linux_shortcut)
             m.addSeparator()
@@ -1069,6 +1079,25 @@ class MainWindow(QMainWindow):
         if notes:
             msg += tr("\n\nRemarques :\n• ") + "\n• ".join(notes[:15])
         QMessageBox.information(self, tr("Plan de fréquences"), msg)
+
+    def set_language(self, code):
+        """Enregistre la langue puis relance le programme pour l'appliquer."""
+        if code == i18n.current():
+            return
+        r = QMessageBox.question(
+            self, tr("Langue"),
+            tr("Le programme doit redémarrer pour appliquer la nouvelle langue. Redémarrer maintenant ?"))
+        if r != QMessageBox.Yes:
+            i18n.save_language(code)             # appliquée au prochain démarrage
+            return
+        if not self.confirm_discard():
+            return
+        i18n.save_language(code)
+        self.dirty = False
+        import subprocess
+        args = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, sys.argv[0]]
+        subprocess.Popen(args + sys.argv[1:])
+        QApplication.quit()
 
     def import_legacy(self):
         if getattr(self.cp, "kind", "refw") != "stock":
@@ -1502,6 +1531,11 @@ def main():
     app.setApplicationName(APP_NAME)
     app.setDesktopFileName(linux_desktop.APP_ID)
     app.setStyle("Fusion")
+    from PySide6.QtCore import QLibraryInfo, QTranslator
+    qt_tr = QTranslator(app)          # boutons standard de Qt (Oui/Non, Annuler, boîtes de fichiers…)
+    if i18n.current() != i18n.DEFAULT and qt_tr.load(
+            "qtbase_" + i18n.current(), QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
+        app.installTranslator(qt_tr)
     icon = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(__file__))), "icon.png")
     if os.path.exists(icon):
         app.setWindowIcon(QIcon(icon))
