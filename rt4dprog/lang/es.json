@@ -1044,6 +1044,26 @@
   "Débruit. TX": "Reducc. ruido TX",
   "Débruit. RX": "Reducc. ruido RX",
   "Envoi DTMF": "Envío DTMF",
-  "Mém. appelant": "Mem. llamante"
+  "Mém. appelant": "Mem. llamante",
+  "Heure d'allumage non renseignée : heures comptées depuis l'allumage de la radio.": "Hora de encendido no indicada: las horas se cuentan desde el encendido de la radio.",
+  "<p><b>Position estimée de la balise</b> : %s (%s), locator <b>%s</b> — écart moyen des relèvements %.0f m, %d relèvement(s), déclinaison %+.1f°.</p>": "<p><b>Posición estimada de la baliza</b>: %s (%s), locator <b>%s</b> — error medio de las marcaciones %.0f m, %d marcación(es), declinación %+.1f°.</p>",
+  "<p><b>Pas de position estimée</b> : %s</p>": "<p><b>Sin posición estimada</b>: %s</p>",
+  "Radio allumée à %s.": "Radio encendida a las %s.",
+  "Opérateur": "Operador",
+  "Résultat": "Resultado",
+  "Plan sans fond de carte (nord en haut). Les fichiers KML / GPX du même journal s'ouvrent dans Google Earth ou une application de cartes.": "Plano sin mapa de fondo (norte arriba). Los archivos KML / GPX del mismo diario se abren en Google Earth o en una aplicación de mapas.",
+  "Relevés du mode SATER": "Registros del modo SATER",
+  "Stations DMR entendues": "Estaciones DMR escuchadas",
+  "touche": "tecla",
+  "Balise estimée": "Baliza estimada",
+  "écart moyen": "error medio",
+  "il faut au moins deux relèvements avec position et azimut.": "se necesitan al menos dos marcaciones con posición y azimut.",
+  "Établi le %s avec RT4D Programmer à partir du journal de la radio (firmware F4JCF).": "Elaborado el %s con RT4D Programmer a partir del diario de la radio (firmware F4JCF).",
+  "Aucun relevé": "Ningún registro",
+  "Aucune station": "Ninguna estación",
+  "azimut": "azimut",
+  "N°": "N.º",
+  "Locator": "Locator",
+  "ID": "ID"
  }
 }

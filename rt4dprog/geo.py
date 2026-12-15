@@ -205,12 +205,13 @@ def kml(stations, sol: Solution, declination: float, names=None) -> str:
     for i, (lat, lon, az) in enumerate(stations):
         nm = names[i] if names else tr("Relevé %d") % (i + 1)
         e_lat, e_lon = destination(lat, lon, (az + declination) % 360, far)
-        out.append('<Placemark><name>%s</name><description>azimut %.0f°</description>'
-                   '<Point><coordinates>%.6f,%.6f,0</coordinates></Point></Placemark>' % (nm, az, lon, lat))
+        out.append('<Placemark><name>%s</name><description>%s %.0f°</description>'
+                   '<Point><coordinates>%.6f,%.6f,0</coordinates></Point></Placemark>' % (nm, tr("azimut"), az, lon, lat))
         out.append('<Placemark><name>%s : %.0f°</name><LineString><coordinates>%.6f,%.6f,0 %.6f,%.6f,0'
                    '</coordinates></LineString></Placemark>' % (nm, az, lon, lat, e_lon, e_lat))
     if sol.ok:
-        out.append('<Placemark><name>Balise estimée</name><description>écart moyen %.0f m</description>'
-                   '<Point><coordinates>%.6f,%.6f,0</coordinates></Point></Placemark>' % (sol.rms_m, sol.lon, sol.lat))
+        out.append('<Placemark><name>%s</name><description>%s %.0f m</description>'
+                   '<Point><coordinates>%.6f,%.6f,0</coordinates></Point></Placemark>'
+                   % (tr("Balise estimée"), tr("écart moyen"), sol.rms_m, sol.lon, sol.lat))
     out.append('</Document></kml>')
     return "\n".join(out)

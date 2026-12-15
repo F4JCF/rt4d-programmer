@@ -1,7 +1,8 @@
 """Exports du Journal F4JCF (idées n°36 et 37) : KML, GPX et compte rendu d'exercice (page HTML à
 imprimer ou à enregistrer en PDF depuis le navigateur). Aucun accès à Internet."""
 from __future__ import annotations
-from .i18n import tr
+from . import i18n
+from .i18n import N_, tr
 
 import datetime as dt
 import html
@@ -54,16 +55,16 @@ def to_gpx(jr: J.Journal, decl: float = 0.0, power_on=None) -> str:
         if r.lat is None:
             continue
         t = _iso(J.clock(jr, r.t, power_on))
-        out.append('<wpt lat="%.6f" lon="%.6f"><name>%s</name>%s<desc>%d dBm, touche %d%s</desc></wpt>' % (
+        out.append('<wpt lat="%.6f" lon="%.6f"><name>%s</name>%s<desc>%d dBm, %s %d%s</desc></wpt>' % (
             r.lat, r.lon, html.escape(_name(jr, r, power_on)), "<time>%s</time>" % t if t else "", r.dbm,
-            r.touche, ", azimut %d°" % r.azimut if r.azimut is not None else ""))
+            tr("touche"), r.touche, (", " + tr("azimut") + " %d°") % r.azimut if r.azimut is not None else ""))
     sol = solve(jr, decl)
     b = bearings(jr)
     far = 20000.0
     if sol.ok:
         far = max(2000.0, 1.5 * max(geo.distance_m((la, lo), (sol.lat, sol.lon)) for _, la, lo, _ in b))
-        out.append('<wpt lat="%.6f" lon="%.6f"><name>Balise estimée</name><desc>écart moyen %.0f m</desc></wpt>'
-                   % (sol.lat, sol.lon, sol.rms_m))
+        out.append('<wpt lat="%.6f" lon="%.6f"><name>%s</name><desc>%s %.0f m</desc></wpt>'
+                   % (sol.lat, sol.lon, tr("Balise estimée"), tr("écart moyen"), sol.rms_m))
     for r, la, lo, az in b:
         e = geo.destination(la, lo, (az + decl) % 360, far)
         out.append('<rte><name>R%d %d°</name><rtept lat="%.6f" lon="%.6f"/><rtept lat="%.6f" lon="%.6f"/></rte>'
@@ -105,7 +106,7 @@ def _svg(jr, sol, decl, size=520):
         rr = max(4.0, (sol.rms_m or 0) * k)
         s.append('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="none" stroke="#c0392b" stroke-dasharray="4 3"/>' % (x, y, rr))
         s.append('<path d="M%.1f %.1fl8 8m0 -8l-8 8" stroke="#c0392b" stroke-width="2.5" transform="translate(-4 -4)"/>' % (x, y))
-        s.append('<text x="%.1f" y="%.1f" font-size="12" font-family="sans-serif" fill="#c0392b">balise estimée</text>' % (x + 8, y + 14))
+        s.append('<text x="%.1f" y="%.1f" font-size="12" font-family="sans-serif" fill="#c0392b">%s</text>' % (x + 8, y + 14, tr("Balise estimée").lower()))
     # échelle et nord
     step = 10 ** math.floor(math.log10(span / 4))
     for m in (5, 2, 1):
@@ -135,19 +136,19 @@ def report(jr: J.Journal, meta: dict, decl: float = 0.0, power_on=None) -> str:
         e(s.indicatif or "—"), s.id, e(s.appel), s.passages, e(J.when(jr, s.t, s.t_prev, power_on)))
         for s in jr.stations]
     if sol.ok:
-        res = ("<p><b>Position estimée de la balise</b> : %s (%s), locator <b>%s</b> — écart moyen des "
-               "relèvements %.0f m, %d relèvement(s), déclinaison %+.1f°.</p>" % (
+        res = (tr("<p><b>Position estimée de la balise</b> : %s (%s), locator <b>%s</b> — écart moyen des "
+                  "relèvements %.0f m, %d relèvement(s), déclinaison %+.1f°.</p>") % (
                    e(geo.format_position(sol.lat, sol.lon)), "%.5f, %.5f" % (sol.lat, sol.lon),
                    e(geo.latlon_to_locator(sol.lat, sol.lon)), sol.rms_m, len(bearings(jr)), decl))
     else:
-        res = "<p><b>Pas de position estimée</b> : %s</p>" % e(" ".join(sol.warnings) or
-                                                               "il faut au moins deux relèvements avec position et azimut.")
+        res = tr("<p><b>Pas de position estimée</b> : %s</p>") % e(" ".join(sol.warnings) or
+                                                                   tr("il faut au moins deux relèvements avec position et azimut."))
     warn = "".join("<li>%s</li>" % e(w) for w in sol.warnings) if sol.ok else ""
-    on = ("Radio allumée à %s." % power_on.strftime("%d/%m/%Y %H:%M")) if power_on else \
-        "Heure d'allumage non renseignée : heures comptées depuis l'allumage de la radio."
+    on = (tr("Radio allumée à %s.") % power_on.strftime("%d/%m/%Y %H:%M")) if power_on else \
+        tr("Heure d'allumage non renseignée : heures comptées depuis l'allumage de la radio.")
     notes = "".join("<p>%s</p>" % e(x) for x in (meta.get("notes") or "").splitlines() if x.strip())
     return """<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>%(titre)s</title>
+<html lang="%(lang)s"><head><meta charset="utf-8"><title>%(titre)s</title>
 <style>
 body{font-family:Segoe UI,Arial,sans-serif;margin:24px;color:#222;max-width:900px}
 h1{font-size:22px;margin-bottom:4px} h2{font-size:16px;border-bottom:1px solid #ccc;padding-bottom:3px;margin-top:22px}
@@ -156,24 +157,32 @@ th{background:#eef1f5} .meta td{border:none;padding:1px 8px 1px 0} .small{font-s
 @media print{body{margin:10mm}}
 </style></head><body>
 <h1>%(titre)s</h1>
-<table class="meta"><tr><td><b>Date</b></td><td>%(date)s</td></tr><tr><td><b>Lieu</b></td><td>%(lieu)s</td></tr>
-<tr><td><b>Opérateur</b></td><td>%(op)s</td></tr><tr><td><b>Balise / objectif</b></td><td>%(balise)s</td></tr></table>
-<h2>Résultat</h2>%(res)s%(warn)s
+<table class="meta"><tr><td><b>%(l_date)s</b></td><td>%(date)s</td></tr><tr><td><b>%(l_lieu)s</b></td><td>%(lieu)s</td></tr>
+<tr><td><b>%(l_op)s</b></td><td>%(op)s</td></tr><tr><td><b>%(l_bal)s</b></td><td>%(balise)s</td></tr></table>
+<h2>%(l_res)s</h2>%(res)s%(warn)s
 <div>%(svg)s</div>
-<p class="small">Plan sans fond de carte (nord en haut). Les fichiers KML / GPX du même journal s'ouvrent dans
-Google Earth ou une application de cartes.</p>
-<h2>Relevés du mode SATER</h2>
-<table><tr><th>N°</th><th>Heure</th><th>Niveau max</th><th>Chrono</th><th>Touche</th><th>Azimut</th><th>Position</th><th>Locator</th></tr>
+<p class="small">%(l_plan)s</p>
+<h2>%(l_rel)s</h2>
+<table><tr>%(th_rel)s</tr>
 %(rows)s</table>
 <p class="small">%(on)s</p>
-<h2>Stations DMR entendues</h2>
-<table><tr><th>Indicatif</th><th>ID</th><th>Groupe</th><th>Passages</th><th>Dernier passage</th></tr>%(st)s</table>
-<h2>Observations</h2>%(notes)s
-<p class="small">Établi le %(now)s avec RT4D Programmer à partir du journal de la radio (firmware F4JCF).</p>
+<h2>%(l_st)s</h2>
+<table><tr>%(th_st)s</tr>%(st)s</table>
+<h2>%(l_obs)s</h2>%(notes)s
+<p class="small">%(l_made)s</p>
 </body></html>""" % dict(
-        titre=e(meta.get("titre") or "Compte rendu d'exercice SATER"), date=e(meta.get("date")),
+        lang=i18n.current(), l_date=tr("Date"), l_lieu=tr("Lieu"), l_op=tr("Opérateur"), l_bal=tr("Balise / objectif"),
+        l_res=tr("Résultat"), l_plan=tr("Plan sans fond de carte (nord en haut). Les fichiers KML / GPX du même journal "
+                                         "s'ouvrent dans Google Earth ou une application de cartes."),
+        l_rel=tr("Relevés du mode SATER"), l_st=tr("Stations DMR entendues"), l_obs=tr("Observations"),
+        th_rel="".join("<th>%s</th>" % tr(h) for h in (N_("N°"), N_("Heure"), N_("Niveau max"), N_("Chrono"), N_("Touche"),
+                                                         N_("Azimut"), N_("Position"), N_("Locator"))),
+        th_st="".join("<th>%s</th>" % tr(h) for h in (N_("Indicatif"), N_("ID"), N_("Groupe"), N_("Passages"), N_("Dernier passage"))),
+        l_made=tr("Établi le %s avec RT4D Programmer à partir du journal de la radio (firmware F4JCF).")
+        % dt.datetime.now().strftime("%d/%m/%Y %H:%M"),
+        titre=e(meta.get("titre") or tr("Compte rendu d'exercice SATER")), date=e(meta.get("date")),
         lieu=e(meta.get("lieu")), op=e(meta.get("operateur")), balise=e(meta.get("balise")),
         res=res, warn="<ul>%s</ul>" % warn if warn else "", svg=_svg(jr, sol, decl),
-        rows="".join(rows) or '<tr><td colspan="8">Aucun relevé</td></tr>', on=e(on),
-        st="".join(st) or '<tr><td colspan="5">Aucune station</td></tr>',
-        notes=notes or "<p>—</p>", now=dt.datetime.now().strftime("%d/%m/%Y %H:%M"))
+        rows="".join(rows) or '<tr><td colspan="8">%s</td></tr>' % tr("Aucun relevé"), on=e(on),
+        st="".join(st) or '<tr><td colspan="5">%s</td></tr>' % tr("Aucune station"),
+        notes=notes or "<p>—</p>")

@@ -1044,6 +1044,26 @@
   "Débruit. TX": "TX-Rauschunterdrückung",
   "Débruit. RX": "RX-Rauschunterdrückung",
   "Envoi DTMF": "DTMF senden",
-  "Mém. appelant": "Anruferspeicher"
+  "Mém. appelant": "Anruferspeicher",
+  "Heure d'allumage non renseignée : heures comptées depuis l'allumage de la radio.": "Einschaltzeit nicht angegeben: Zeiten werden ab dem Einschalten des Funkgeräts gezählt.",
+  "<p><b>Position estimée de la balise</b> : %s (%s), locator <b>%s</b> — écart moyen des relèvements %.0f m, %d relèvement(s), déclinaison %+.1f°.</p>": "<p><b>Geschätzte Position der Bake</b>: %s (%s), Locator <b>%s</b> — mittlere Peilabweichung %.0f m, %d Peilung(en), Deklination %+.1f°.</p>",
+  "<p><b>Pas de position estimée</b> : %s</p>": "<p><b>Keine geschätzte Position</b>: %s</p>",
+  "Radio allumée à %s.": "Funkgerät eingeschaltet um %s.",
+  "Opérateur": "Bediener",
+  "Résultat": "Ergebnis",
+  "Plan sans fond de carte (nord en haut). Les fichiers KML / GPX du même journal s'ouvrent dans Google Earth ou une application de cartes.": "Plan ohne Kartenhintergrund (Norden oben). Die KML-/GPX-Dateien desselben Protokolls lassen sich in Google Earth oder einer Karten-App öffnen.",
+  "Relevés du mode SATER": "Messungen des SATER-Modus",
+  "Stations DMR entendues": "Gehörte DMR-Stationen",
+  "touche": "Taste",
+  "Balise estimée": "Geschätzte Bake",
+  "écart moyen": "mittlere Abweichung",
+  "il faut au moins deux relèvements avec position et azimut.": "es werden mindestens zwei Peilungen mit Position und Azimut benötigt.",
+  "Établi le %s avec RT4D Programmer à partir du journal de la radio (firmware F4JCF).": "Erstellt am %s mit RT4D Programmer aus dem Protokoll des Funkgeräts (F4JCF-Firmware).",
+  "Aucun relevé": "Keine Messungen",
+  "Aucune station": "Keine Stationen",
+  "azimut": "Azimut",
+  "N°": "Nr.",
+  "Locator": "Locator",
+  "ID": "ID"
  }
 }

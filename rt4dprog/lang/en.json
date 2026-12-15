@@ -1044,6 +1044,26 @@
   "Débruit. TX": "TX denoise",
   "Débruit. RX": "RX denoise",
   "Envoi DTMF": "DTMF send",
-  "Mém. appelant": "Caller memory"
+  "Mém. appelant": "Caller memory",
+  "Heure d'allumage non renseignée : heures comptées depuis l'allumage de la radio.": "Power-on time not provided: times are counted from the radio's power-on.",
+  "<p><b>Position estimée de la balise</b> : %s (%s), locator <b>%s</b> — écart moyen des relèvements %.0f m, %d relèvement(s), déclinaison %+.1f°.</p>": "<p><b>Estimated beacon position</b>: %s (%s), locator <b>%s</b> — mean bearing error %.0f m, %d bearing(s), declination %+.1f°.</p>",
+  "<p><b>Pas de position estimée</b> : %s</p>": "<p><b>No estimated position</b>: %s</p>",
+  "Radio allumée à %s.": "Radio switched on at %s.",
+  "Opérateur": "Operator",
+  "Résultat": "Result",
+  "Plan sans fond de carte (nord en haut). Les fichiers KML / GPX du même journal s'ouvrent dans Google Earth ou une application de cartes.": "Plan without a map background (north at the top). The KML / GPX files of the same log open in Google Earth or a maps app.",
+  "Relevés du mode SATER": "SATER mode readings",
+  "Stations DMR entendues": "DMR stations heard",
+  "touche": "key",
+  "Balise estimée": "Estimated beacon",
+  "écart moyen": "mean error",
+  "il faut au moins deux relèvements avec position et azimut.": "at least two bearings with position and azimuth are needed.",
+  "Établi le %s avec RT4D Programmer à partir du journal de la radio (firmware F4JCF).": "Produced on %s with RT4D Programmer from the radio's log (F4JCF firmware).",
+  "Aucun relevé": "No readings",
+  "Aucune station": "No stations",
+  "azimut": "azimuth",
+  "N°": "No.",
+  "Locator": "Locator",
+  "ID": "ID"
  }
 }
