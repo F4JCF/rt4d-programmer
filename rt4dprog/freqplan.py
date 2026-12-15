@@ -13,6 +13,7 @@ les emplacements libres à partir du numéro choisi, et peuvent être regroupés
 """
 
 from __future__ import annotations
+from .i18n import tr
 
 import csv
 import io
@@ -106,7 +107,7 @@ def _get(row: dict, *names: str) -> str:
 
 def _check_freq(f: float, what: str) -> int:
     if not 18.0 <= f <= 1000.0:
-        raise ValueError(f"fréquence {what} {f:g} MHz hors de la plage du poste (18-1000 MHz)")
+        raise ValueError(tr('fréquence {0} {1:g} MHz hors de la plage du poste (18-1000 MHz)').format(what, f))
     return mhz_to_raw(f)
 
 
@@ -256,7 +257,7 @@ def _text_entries(text: str, plan: Plan):
             continue
         m = _LINE.match(s)
         if not m:
-            plan.warnings.append(f"Ligne {i} ignorée : pas de fréquence au début (« {s[:30]} »).")
+            plan.warnings.append(tr('Ligne {0} ignorée : pas de fréquence au début (« {1} »).').format(i, s[:30]))
             continue
         try:
             rx = _check_freq(_mhz(m.group(1)), "RX")
@@ -267,7 +268,7 @@ def _text_entries(text: str, plan: Plan):
                     tx = mhz_to_raw(f2)
             plan.entries.append(PlanEntry(name=m.group(3).strip(), rx=rx, tx=tx))
         except ValueError as e:
-            plan.warnings.append(f"Ligne {i} ignorée : {e}.")
+            plan.warnings.append(tr('Ligne {0} ignorée : {1}.').format(i, e))
 
 
 # Point d'entrée ------------------------------------------------------------------
@@ -282,7 +283,7 @@ def parse_plan(text: str) -> Plan:
     lines = [ln for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith(("#", "//"))]
     first = lines[0].strip().lower() if lines else ""
     if not first:
-        return Plan("vide", warnings=["Le fichier est vide."])
+        return Plan("vide", warnings=[tr("Le fichier est vide.")])
     if "frequency" in first and "duplex" in first and "location" in first:
         plan, fn = Plan("CHIRP"), _chirp_entry
     elif re.match(rf"^\s*{_FREQ}\b", first) and not any(h in first for h in ("mhz", "fréq", "freq")):
@@ -290,16 +291,16 @@ def parse_plan(text: str) -> Plan:
         _text_entries(text, plan)
         return plan
     else:
-        plan = Plan("RT4D Programmer" if first.startswith("n°;nom;mode") else "CSV")
+        plan = Plan(tr("RT4D Programmer") if first.startswith("n°;nom;mode") else "CSV")
         fn = _free_entry
     rows = _rows(text)
     if rows and not any(_get(r, *_F_RX, "frequency") for r in rows[:20]):
-        plan.warnings.append("Aucune colonne de fréquence reconnue (Fréquence, RX, Frequency…).")
+        plan.warnings.append(tr("Aucune colonne de fréquence reconnue (Fréquence, RX, Frequency…)."))
     for i, r in enumerate(rows, start=2):
         try:
             e = fn(r)
         except (ValueError, IndexError) as ex:
-            plan.warnings.append(f"Ligne {i} ignorée : {ex}.")
+            plan.warnings.append(tr('Ligne {0} ignorée : {1}.').format(i, ex))
             continue
         if e:
             plan.entries.append(e)
@@ -332,12 +333,12 @@ def apply_plan(cp, entries: list, opt: ImportOptions) -> tuple[list[int], list[s
     rx_only_n = 0
     for e in entries:
         if opt.skip_duplicates and (e.rx, e.tx) in existing:
-            notes.append(f"{fmt_mhz(e.rx)} MHz « {e.name} » déjà présent : non ajouté.")
+            notes.append(tr('{0} MHz « {1} » déjà présent : non ajouté.').format(fmt_mhz(e.rx), e.name))
             continue
         while slot < maxch and slot in cp.channels:
             slot += 1
         if slot >= maxch:
-            notes.append(f"Plus d'emplacement libre après le canal {opt.start} : import arrêté.")
+            notes.append(tr("Plus d'emplacement libre après le canal {0} : import arrêté.").format(opt.start))
             break
         ch = Channel(name=(opt.name_prefix + (e.name or _default_name(e)))[:16], analog=e.analog,
                      rx=e.rx, tx=e.tx)
@@ -358,21 +359,20 @@ def apply_plan(cp, entries: list, opt: ImportOptions) -> tuple[list[int], list[s
         slots.append(slot)
         slot += 1
     if rx_only_n:
-        notes.append(f"{rx_only_n} canal(aux) hors des bandes radioamateur 144-146 / 430-440 MHz "
-                     "réglé(s) en « RX seul ».")
+        notes.append(tr('{0} canal(aux) hors des bandes radioamateur 144-146 / 430-440 MHz réglé(s) en « RX seul ».').format(rx_only_n))
     if opt.zone_name and slots:
         zmax = cp.LIMITS["zone_channels"]
         zslot = cp.free_slot(cp.zones, cp.LIMITS["zones"])
         if zslot is None:
-            notes.append("Aucune zone libre : canaux ajoutés sans zone.")
+            notes.append(tr("Aucune zone libre : canaux ajoutés sans zone."))
         else:
             for k in range(0, len(slots), zmax):
                 part = slots[k:k + zmax]
                 name = opt.zone_name if k == 0 else f"{opt.zone_name[:13]} {k // zmax + 1}"
                 zs = cp.free_slot(cp.zones, cp.LIMITS["zones"])
                 if zs is None:
-                    notes.append("Plus de zone libre : la fin du plan n'est dans aucune zone.")
+                    notes.append(tr("Plus de zone libre : la fin du plan n'est dans aucune zone."))
                     break
                 cp.zones[zs] = Zone(name=name[:16], channels=list(part), scan=[True] * len(part))
-                notes.append(f"Zone « {name[:16]} » créée ({len(part)} canaux).")
+                notes.append(tr('Zone « {0} » créée ({1} canaux).').format(name[:16], len(part)))
     return slots, notes

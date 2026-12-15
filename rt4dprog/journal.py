@@ -14,6 +14,7 @@ Version 2 (F4JCF22) : octets 12-15 de l'en-tête = secondes depuis l'allumage au
   cette session, ou inconnu).
 """
 from __future__ import annotations
+from .i18n import tr
 
 import csv
 import struct
@@ -69,7 +70,7 @@ class Station:
 
     @property
     def appel(self) -> str:
-        return "privé" if self.groupe == 0 else "TG %d" % self.groupe
+        return tr("privé") if self.groupe == 0 else tr("TG %d") % self.groupe
 
 
 @dataclass
@@ -104,8 +105,8 @@ def _sector_of(data: bytes) -> bytes:
         return data
     if len(data) in (SIZE, SIZE2):
         return (bytes(OFFSET) + data).ljust(4096, b"\0")
-    raise JournalError("Fichier de %d octets : il faut une sauvegarde complète de la mémoire, "
-                       "le secteur du logo (4 Ko) ou le journal (656 octets)." % len(data))
+    raise JournalError(tr("Fichier de %d octets : il faut une sauvegarde complète de la mémoire, "
+                       "le secteur du logo (4 Ko) ou le journal (656 octets).") % len(data))
 
 
 def parse(data: bytes) -> Journal:
@@ -113,16 +114,16 @@ def parse(data: bytes) -> Journal:
     j = s[OFFSET:OFFSET + SIZE2]
     magic, ver, nrel, nheard, _pad, cks, _res, up = struct.unpack_from("<IBBBBHHI", j, 0)
     if magic != MAGIC:
-        raise JournalError("Pas de journal F4JCF dans cette mémoire (firmware F4JCF19 ou plus récent, "
-                           "écrit en quittant le Menu F4JCF).")
+        raise JournalError(tr("Pas de journal F4JCF dans cette mémoire (firmware F4JCF19 ou plus récent, "
+                           "écrit en quittant le Menu F4JCF)."))
     if ver not in (1, 2) or nrel > NREL or nheard > NHEARD:
-        raise JournalError("Journal F4JCF de version inconnue (%d)." % ver)
+        raise JournalError(tr("Journal F4JCF de version inconnue (%d).") % ver)
     rel = j[16:16 + NREL * REL_SIZE]
     hd = j[16 + NREL * REL_SIZE:SIZE]
     st = j[SIZE:SIZE2] if ver == 2 else bytes(NREL * 4)
     total = sum(rel[:nrel * REL_SIZE]) + sum(hd[:nheard * HEARD_SIZE]) + (sum(st[:nrel * 4]) if ver == 2 else 0)
     if total & 0xFFFF != cks:
-        raise JournalError("Journal F4JCF abîmé (somme de contrôle fausse).")
+        raise JournalError(tr("Journal F4JCF abîmé (somme de contrôle fausse)."))
     out = Journal(version=ver, up_save=up if ver == 2 else None)
     for i in range(nrel):
         peak, sec, slot, ouest, az, lat, lon = struct.unpack_from("<HHBBHII", rel, i * REL_SIZE)
@@ -155,7 +156,7 @@ def when(jr, t, t_prev, power_on=None) -> str:
         h, m = divmod(t // 60, 60)
         return "+%d:%02d:%02d" % (h, m, t % 60)
     if jr.version == 2:
-        return "session précédente"
+        return tr("session précédente")
     return ""
 
 
@@ -163,14 +164,14 @@ def save_csv(jr: Journal, path: str, power_on=None) -> None:
     """Deux tableaux dans un même fichier CSV (séparateur « ; », pour Excel / LibreOffice)."""
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["Carnet SATER"])
-        w.writerow(["N°", "Heure", "Niveau max (dBm)", "Chrono", "Touche", "Azimut", "Position"])
+        w.writerow([tr("Carnet SATER")])
+        w.writerow(["N°", tr("Heure"), tr("Niveau max (dBm)"), tr("Chrono"), tr("Touche"), tr("Azimut"), tr("Position")])
         for r in jr.releves:
             w.writerow([r.num, when(jr, r.t, r.t_prev, power_on), r.dbm, r.chrono, r.touche,
                         "" if r.azimut is None else r.azimut, r.position])
         w.writerow([])
-        w.writerow(["Derniers DMR (le plus récent en premier)"])
-        w.writerow(["Indicatif", "ID", "Groupe", "Passages", "Dernier passage"])
+        w.writerow([tr("Derniers DMR (le plus récent en premier)")])
+        w.writerow([tr("Indicatif"), "ID", tr("Groupe"), tr("Passages"), tr("Dernier passage")])
         for s in jr.stations:
             w.writerow([s.indicatif, s.id, s.appel, s.passages, when(jr, s.t, s.t_prev, power_on)])
 

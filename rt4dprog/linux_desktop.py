@@ -9,6 +9,7 @@ déplacé, elle est corrigée au lancement suivant.
 """
 
 from __future__ import annotations
+from .i18n import tr
 
 import os
 import shutil
@@ -30,18 +31,7 @@ def icon_source() -> str:
 def desktop_entry(exe: str, icon: str) -> str:
     q = exe.replace("\\", "\\\\").replace('"', '\\"')
     return (
-        "[Desktop Entry]\n"
-        "Type=Application\n"
-        "Version=1.0\n"
-        "Name=RT4D Programmer\n"
-        "GenericName=Programmation Radtel RT-4D\n"
-        "Comment=Programmer le Radtel RT-4D et mettre à jour son firmware\n"
-        f'Exec="{q}"\n'
-        f"Icon={icon}\n"
-        "Terminal=false\n"
-        "Categories=HamRadio;Utility;\n"
-        "Keywords=radio;RT-4D;Radtel;DMR;codeplug;\n"
-        "StartupWMClass=RT4D-Programmer\n"
+        '[Desktop Entry]\nType=Application\nVersion=1.0\nName=RT4D Programmer\nGenericName=Programmation Radtel RT-4D\nComment=Programmer le Radtel RT-4D et mettre à jour son firmware\nExec="{0}"\nIcon={1}\nTerminal=false\nCategories=HamRadio;Utility;\nKeywords=radio;RT-4D;Radtel;DMR;codeplug;\nStartupWMClass=RT4D-Programmer\n'.format(q, icon)
     )
 
 

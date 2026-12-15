@@ -85,6 +85,12 @@ python -m pytest tests        # tests avec une radio simulée
 python main.py
 ```
 
+### Langues
+
+L'interface existe en français, anglais, espagnol, italien et allemand (menu **Aide → Langue / Language**, effectif au redémarrage ; par défaut la langue du système). Chaque langue est un fichier JSON dans `rt4dprog/lang/` (`{"_name": "Español", "strings": {"texte français": "traducción"}}`) : le français sert de clé, un texte absent reste en français.
+
+Pour ajouter une langue : copier `rt4dprog/lang/en.json` en `xx.json`, traduire les valeurs et changer `_name` ; elle apparaît toute seule dans le menu. Dans le code, tout texte affiché s'écrit `tr("texte français")` (`N_("…")` pour une donnée traduite à l'affichage). `python tools/i18n_keys.py` liste les textes manquants (`--update` les ajoute dans chaque fichier, à traduire). Le compte rendu d'exercice (HTML), les exports KML/GPX et les noms de menus du poste restent en français.
+
 Les exécutables sont compilés par GitHub Actions (`.github/workflows/build.yml`) à chaque envoi sur `main`. La publication est automatique : quand le numéro de version de `rt4dprog/__init__.py` change, le tag `vX.Y.Z` et la release sont créés avec les zips Windows et Linux.
 
 ## Licence

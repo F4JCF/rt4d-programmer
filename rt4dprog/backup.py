@@ -11,6 +11,7 @@ Même principe que CAT Pilot. Dans un dossier du serveur (« RT4D-Programmer » 
 Une fois par jour au démarrage, après chaque nouvelle sauvegarde, ou à la demande.
 """
 from __future__ import annotations
+from .i18n import tr
 
 import base64
 import datetime
@@ -169,7 +170,7 @@ class Backup(QObject):
     def _req(self, job, method, url, data=None):
         tok = base64.b64encode(f"{job['user'].strip()}:{job['pwd']}".encode()).decode()
         req = urllib.request.Request(url, data=data, method=method, headers={
-            "Authorization": f"Basic {tok}", "User-Agent": f"RT4D-Programmer/{__version__}"})
+            "Authorization": tr('Basic {0}').format(tok), "User-Agent": 'RT4D-Programmer/{0}'.format(__version__)})
         try:
             with urllib.request.urlopen(req, timeout=120, context=_ssl_context()) as r:
                 return r.status
@@ -184,31 +185,31 @@ class Backup(QObject):
                 continue
             code = self._req(job, "MKCOL", url)
             if code in (401, 403):
-                raise RuntimeError("identifiant ou mot de passe d'application refusé")
+                raise RuntimeError(tr("identifiant ou mot de passe d'application refusé"))
             if code not in (201, 405, 301):            # 405 : le dossier existe déjà
-                raise RuntimeError(f"création du dossier « {part} » refusée (code {code})")
+                raise RuntimeError(tr('création du dossier « {0} » refusée (code {1})').format(part, code))
             made.add(url)
         return url
 
     def _put(self, job, url, data, name):
         code = self._req(job, "PUT", url, data)
         if code in (401, 403):
-            raise RuntimeError("identifiant ou mot de passe d'application refusé")
+            raise RuntimeError(tr("identifiant ou mot de passe d'application refusé"))
         if code not in (200, 201, 204):
-            raise RuntimeError(f"envoi de {name} refusé (code {code})")
+            raise RuntimeError(tr('envoi de {0} refusé (code {1})').format(name, code))
 
     def _run(self, job):
         sent = {}
         n = 0
         try:
-            self.status.emit("Sauvegarde Nextcloud en cours…")
+            self.status.emit(tr("Sauvegarde Nextcloud en cours…"))
             root = dav_base(job["url"], job["user"])
             made = set()
             base = self._mkdirs(job, root, job["folder"], made)
 
             # 1. dossier des sauvegardes (seulement les nouveaux fichiers)
             for i, (rel, path, st) in enumerate(job["todo"], 1):
-                self.status.emit(f"Sauvegarde Nextcloud : {rel} ({i}/{len(job['todo'])})…")
+                self.status.emit(tr('Sauvegarde Nextcloud : {0} ({1}/{2})…').format(rel, i, len(job['todo'])))
                 d = self._mkdirs(job, base, "sauvegardes/" + rel.rpartition("/")[0], made)
                 with open(path, "rb") as f:
                     self._put(job, d + "/" + urllib.parse.quote(rel.rpartition("/")[2]), f.read(), rel)
@@ -231,14 +232,14 @@ class Backup(QObject):
             self._put(job, base + "/reglages.json", job["cfg"], "reglages.json")
             n += 1
             self._sent.emit(job["target"], sent, today)
-            self.status.emit(f"Sauvegarde Nextcloud faite : {n} fichier(s) envoyé(s) dans « {job['folder']} »")
+            self.status.emit(tr('Sauvegarde Nextcloud faite : {0} fichier(s) envoyé(s) dans « {1} »').format(n, job['folder']))
         except Exception as e:
             if sent:
                 self._sent.emit(job["target"], sent, "")
             msg = str(e)
             if isinstance(e, urllib.error.URLError):
-                msg = f"serveur injoignable ({e.reason})"
-            self.status.emit(f"Sauvegarde Nextcloud impossible : {msg}")
+                msg = tr('serveur injoignable ({0})').format(e.reason)
+            self.status.emit(tr('Sauvegarde Nextcloud impossible : {0}').format(msg))
         finally:
             self._over.emit()
 

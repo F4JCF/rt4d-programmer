@@ -8,6 +8,7 @@
 """
 
 from __future__ import annotations
+from .i18n import tr
 
 import math
 import re
@@ -23,7 +24,7 @@ def locator_to_latlon(loc: str) -> tuple[float, float]:
     """Centre du carré d'un locator Maidenhead de 4, 6, 8 ou 10 caractères."""
     s = loc.strip().upper()
     if len(s) not in (4, 6, 8, 10) or not re.fullmatch(r"[A-R]{2}\d{2}([A-X]{2}(\d{2}([A-X]{2})?)?)?", s):
-        raise PositionError("locator invalide : %r" % loc)
+        raise PositionError(tr("locator invalide : %r") % loc)
     lon, lat = -180.0, -90.0
     w, h = 20.0, 10.0
     lon += (ord(s[0]) - 65) * w
@@ -49,19 +50,19 @@ def parse_position(text: str) -> tuple[float, float]:
     """Position en degrés décimaux (nord et est positifs)."""
     s = text.strip().upper().replace(",", " ").replace(";", " ")
     if not s:
-        raise PositionError("position vide")
+        raise PositionError(tr("position vide"))
     if re.fullmatch(r"[A-R]{2}\d{2}[A-X0-9]*", s.replace(" ", "")):
         return locator_to_latlon(s.replace(" ", ""))
     m = re.fullmatch(r"([NS])?\s*(-?\d+(?:\.\d+)?)\s*([NS])?\s+([EOW])?\s*(-?\d+(?:\.\d+)?)\s*([EOW])?", s)
     if not m:
-        raise PositionError("position illisible : %r (exemple : 43.6012 E07.0034 ou JN33LP)" % text)
+        raise PositionError(tr("position illisible : %r (exemple : 43.6012 E07.0034 ou JN33LP)") % text)
     lat, lon = float(m.group(2)), float(m.group(5))
     if "S" in (m.group(1), m.group(3)):
         lat = -abs(lat)
     if any(x in ("O", "W") for x in (m.group(4), m.group(6))):
         lon = -abs(lon)
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-        raise PositionError("position hors limites : %r" % text)
+        raise PositionError(tr("position hors limites : %r") % text)
     return lat, lon
 
 
@@ -119,7 +120,7 @@ def solve(stations, declination: float = 0.0) -> Solution:
     L'azimut corrigé est azimut + déclinaison (déclinaison est comptée positive vers l'est)."""
     sol = Solution()
     if len(stations) < 2:
-        sol.warnings.append("Il faut au moins deux relèvements avec position et azimut.")
+        sol.warnings.append(tr("Il faut au moins deux relèvements avec position et azimut."))
         return sol
     lat0 = sum(s[0] for s in stations) / len(stations)
     lon0 = sum(s[1] for s in stations) / len(stations)
@@ -138,7 +139,7 @@ def solve(stations, declination: float = 0.0) -> Solution:
         bx += nx * c; by += ny * c
     det = sxx * syy - sxy * sxy
     if abs(det) < 1e-6 * len(lines) ** 2:
-        sol.warnings.append("Relèvements parallèles : pas de croisement. Changez de point de relèvement.")
+        sol.warnings.append(tr("Relèvements parallèles : pas de croisement. Changez de point de relèvement."))
         return sol
     px = (bx * syy - by * sxy) / det
     py = (by * sxx - bx * sxy) / det
@@ -148,7 +149,7 @@ def solve(stations, declination: float = 0.0) -> Solution:
         nx, ny = dy, -dx
         sq += (nx * (px - x) + ny * (py - y)) ** 2
         if dx * (px - x) + dy * (py - y) < 0:
-            sol.warnings.append("Relèvement n°%d : le point trouvé est derrière la station (azimut à vérifier)." % (i + 1))
+            sol.warnings.append(tr("Relèvement n°%d : le point trouvé est derrière la station (azimut à vérifier).") % (i + 1))
     sol.rms_m = math.sqrt(sq / len(lines))
     for i in range(len(lines)):
         for j in range(i + 1, len(lines)):
@@ -166,8 +167,8 @@ def solve(stations, declination: float = 0.0) -> Solution:
             ang = abs(math.degrees(math.atan2(lines[i][2] * lines[j][3] - lines[i][3] * lines[j][2],
                                               lines[i][2] * lines[j][2] + lines[i][3] * lines[j][3])))
             if min(ang, 180 - ang) < 15 and len(lines) == 2:
-                sol.warnings.append("Les deux relèvements se croisent sous un angle faible (moins de 15°) : "
-                                    "position peu précise.")
+                sol.warnings.append(tr("Les deux relèvements se croisent sous un angle faible (moins de 15°) : "
+                                    "position peu précise."))
     return sol
 
 
@@ -202,7 +203,7 @@ def kml(stations, sol: Solution, declination: float, names=None) -> str:
     if sol.ok:
         far = max(2000.0, 1.5 * max(distance_m((s[0], s[1]), (sol.lat, sol.lon)) for s in stations))
     for i, (lat, lon, az) in enumerate(stations):
-        nm = names[i] if names else "Relevé %d" % (i + 1)
+        nm = names[i] if names else tr("Relevé %d") % (i + 1)
         e_lat, e_lon = destination(lat, lon, (az + declination) % 360, far)
         out.append('<Placemark><name>%s</name><description>azimut %.0f°</description>'
                    '<Point><coordinates>%.6f,%.6f,0</coordinates></Point></Placemark>' % (nm, az, lon, lat))

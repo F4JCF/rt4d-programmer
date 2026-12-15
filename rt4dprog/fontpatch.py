@@ -11,6 +11,7 @@ Le firmware traduit en français (FR03) utilise ces caractères. Un texte tapé 
 """
 
 from __future__ import annotations
+from .i18n import tr
 
 W, H = 7, 16
 SIZE = 0x2000
@@ -58,15 +59,15 @@ def _accented(font: bytes, base: str, acc: str):
 def check_font(font: bytes) -> str | None:
     """Message d'erreur si les 8 Ko ne ressemblent pas à la police ASCII du RT-4D."""
     if len(font) != SIZE:
-        return f"Taille inattendue ({len(font)} octets au lieu de {SIZE})."
+        return tr('Taille inattendue ({0} octets au lieu de {1}).').format(len(font), SIZE)
     if font[:14] != b"\x00" * 14:
-        return "Le caractère espace n'est pas vide : ce n'est pas la police attendue."
+        return tr("Le caractère espace n'est pas vide : ce n'est pas la police attendue.")
     if all(b == 0xFF for b in font[:95 * 14]) or all(b == 0 for b in font[14:95 * 14]):
-        return "La police est vide."
+        return tr("La police est vide.")
     for ch in "AEae0":
         n = sum(map(sum, glyph(font, ch)))
         if not 10 <= n <= 60:
-            return f"Le caractère « {ch} » n'a pas la forme attendue : ce n'est pas la police du RT-4D."
+            return tr("Le caractère « {0} » n'a pas la forme attendue : ce n'est pas la police du RT-4D.").format(ch)
     return None
 
 

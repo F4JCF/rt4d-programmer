@@ -1,6 +1,7 @@
 """Exports du Journal F4JCF (idées n°36 et 37) : KML, GPX et compte rendu d'exercice (page HTML à
 imprimer ou à enregistrer en PDF depuis le navigateur). Aucun accès à Internet."""
 from __future__ import annotations
+from .i18n import tr
 
 import datetime as dt
 import html
@@ -23,7 +24,7 @@ def solve(jr: J.Journal, decl: float = 0.0) -> geo.Solution:
 def _name(jr, r, power_on):
     t = J.when(jr, r.t, r.t_prev, power_on)
     az = ("%d° " % r.azimut) if r.azimut is not None else ""
-    return ("R%d %s%s" % (r.num, az, t if t and t != "session précédente" else "")).strip()
+    return ("R%d %s%s" % (r.num, az, t if t and t != tr("session précédente") else "")).strip()
 
 
 def to_kml(jr: J.Journal, decl: float = 0.0, power_on=None) -> str:

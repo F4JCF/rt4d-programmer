@@ -6,6 +6,8 @@ Valeur 16 bits petit-boutiste :
 Représentation texte : ""  /  "88.5"  /  "D023N"  /  "D023I"
 """
 
+from .i18n import tr
+
 CTCSS_TONES = [
     67.0, 69.3, 71.9, 74.4, 77.0, 79.7, 82.5, 85.4, 88.5, 91.5, 94.8, 97.4,
     100.0, 103.5, 107.2, 110.9, 114.8, 118.8, 123.0, 127.3, 131.8, 136.5,
@@ -57,11 +59,11 @@ def normalize(text: str) -> str:
             pol = "N" if body[-1] == "N" else "I"
             body = body[:-1]
         if not body.isdigit() or any(c in "89" for c in body) or int(body, 8) > 0o777:
-            raise ValueError(f"Code DCS invalide : {text}")
+            raise ValueError(tr('Code DCS invalide : {0}').format(text))
         return f"D{int(body):03d}{pol}"
     f = float(t)
     if not 60.0 <= f <= 260.0:
-        raise ValueError(f"Fréquence CTCSS hors plage : {text}")
+        raise ValueError(tr('Fréquence CTCSS hors plage : {0}').format(text))
     return f"{f:.1f}"
 
 

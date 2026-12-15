@@ -10,6 +10,7 @@ Format : voir f4ram.h (f4set_t) dans les sources du firmware F4JCF.
 """
 
 from __future__ import annotations
+from .i18n import tr
 
 import struct
 from dataclasses import dataclass, field
@@ -46,25 +47,25 @@ class F4Settings:
         """Liste des erreurs (vide si tout est bon)."""
         err = []
         if len(self.sater_ch) != 4:
-            err.append("SATER : il faut 4 canaux")
+            err.append(tr("SATER : il faut 4 canaux"))
         else:
             for i, c in enumerate(self.sater_ch):
                 lo = 1 if i == 0 else 0
                 if not lo <= c <= 1024:
-                    err.append(f"SATER, touche {i + 1} : canal {c} hors de {lo}-1024")
+                    err.append(tr('SATER, touche {0} : canal {1} hors de {2}-1024').format(i + 1, c, lo))
         if not 10 <= self.bal_cycle <= 999:
-            err.append("Balise : intervalle entre 10 et 999 s")
+            err.append(tr("Balise : intervalle entre 10 et 999 s"))
         if not 0 <= self.bal_long <= 20:
-            err.append("Balise : ton long entre 0 et 20 s")
+            err.append(tr("Balise : ton long entre 0 et 20 s"))
         if not 0 <= self.bal_num <= 5:
-            err.append("Balise : numéro entre 0 et 5")
+            err.append(tr("Balise : numéro entre 0 et 5"))
         if not 300 <= self.bal_tone <= 2500:
-            err.append("Balise : hauteur du ton entre 300 et 2500 Hz")
+            err.append(tr("Balise : hauteur du ton entre 300 et 2500 Hz"))
         if not 0 <= self.rappel_min <= 60:
-            err.append("Rappel d'indicatif : entre 0 (arrêt) et 60 min")
+            err.append(tr("Rappel d'indicatif : entre 0 (arrêt) et 60 min"))
         c = self.bal_call
         if len(c) > 8 or any(not (ch.isascii() and (ch.isupper() or ch.isdigit())) for ch in c):
-            err.append("Balise : indicatif de 8 lettres majuscules ou chiffres au plus")
+            err.append(tr("Balise : indicatif de 8 lettres majuscules ou chiffres au plus"))
         return err
 
     def encode(self) -> bytes:
@@ -98,7 +99,7 @@ def decode(block: bytes):
 def build_sector(sector: bytes, settings: F4Settings) -> bytes:
     """Nouveau contenu du secteur du logo : logo inchangé, réglages au 2e Ko, reste inchangé."""
     if len(sector) != SECTOR_SIZE:
-        raise ValueError("secteur du logo : 4 Ko attendus")
+        raise ValueError(tr("secteur du logo : 4 Ko attendus"))
     out = bytearray(sector)
     blk = settings.encode()
     out[SET_OFF:SET_OFF + 1024] = blk + b"\0" * (1024 - len(blk))

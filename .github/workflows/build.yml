@@ -63,6 +63,7 @@ jobs:
           --name RT4D-Programmer
           --icon icon.ico
           --add-data "icon.png:."
+          --add-data "rt4dprog/lang:rt4dprog/lang"
           $EXTRA_BIN
           --collect-submodules serial.tools
           --collect-data certifi

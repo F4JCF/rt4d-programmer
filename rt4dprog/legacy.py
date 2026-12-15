@@ -18,6 +18,7 @@ Ouverture et fin de session identiques au firmware V3.18+.
 """
 
 from __future__ import annotations
+from .i18n import tr
 
 import struct
 from typing import Optional
@@ -46,14 +47,14 @@ ALL_CALL = bytes([0x02, 0xAA, 0xAA, 0xAA, 0xAA])
 
 # (région, adresse, nombre de blocs de 1 Ko, libellé) — ordre du CPS V1.19
 WRITE_REGIONS = [
-    (0x90, A_CFG, 4, "Réglages"),
-    (0x91, A_CH, 48, "Canaux"),
-    (0x92, A_ZONE, 128, "Zones"),
-    (0x93, A_CONTACT, 64, "Contacts"),
-    (0x94, A_TGLIST, 12, "Groupes RX"),
-    (0x95, A_ENCRYPT, 12, "Chiffrement"),
-    (0x97, A_SMS, 4, "SMS prédéfinis"),
-    (0x99, A_FM, 1, "Radio FM"),
+    (0x90, A_CFG, 4, tr("Réglages")),
+    (0x91, A_CH, 48, tr("Canaux")),
+    (0x92, A_ZONE, 128, tr("Zones")),
+    (0x93, A_CONTACT, 64, tr("Contacts")),
+    (0x94, A_TGLIST, 12, tr("Groupes RX")),
+    (0x95, A_ENCRYPT, 12, tr("Chiffrement")),
+    (0x97, A_SMS, 4, tr("SMS prédéfinis")),
+    (0x99, A_FM, 1, tr("Radio FM")),
 ]
 READ_RANGES = [(a, n) for _, a, n, _ in WRITE_REGIONS]
 
@@ -64,7 +65,7 @@ def looks_like_legacy(contact_head: bytes) -> bool:
 
 
 def zone_default_name(i: int) -> str:
-    return f"Zone-{i + 1:03d}"
+    return 'Zone-{0:03d}'.format(i + 1)
 
 
 def parse_channel(b: bytes) -> Optional[Channel]:
@@ -164,7 +165,7 @@ class LegacyCodeplug:
     def __init__(self, image: bytes):
         image = bytes(image[:IMAGE_SIZE])
         if len(image) != IMAGE_SIZE or not looks_like_legacy(image[A_CONTACT:A_CONTACT + 6]):
-            raise ValueError("Ce fichier n'est pas une image de l'ancien firmware officiel Radtel.")
+            raise ValueError(tr("Ce fichier n'est pas une image de l'ancien firmware officiel Radtel."))
         self.image = bytearray(image)
         self.parse()
 
@@ -200,7 +201,7 @@ class LegacyCodeplug:
                 v = struct.unpack_from("<H", r, 0x10 + 2 * k)[0]
                 if v != 0xFFFF and v in self.contacts:
                     ids.append(v)
-            self.groups[i] = GroupList(name=get_name(r, 2, 14) or f"Groupe {i + 1}", contacts=ids,
+            self.groups[i] = GroupList(name=get_name(r, 2, 14) or tr('Groupe {0}').format(i + 1), contacts=ids,
                                        raw=bytes(r))
         for ch in self.channels.values():
             if ch.group is not None and ch.group not in self.groups:
@@ -242,7 +243,7 @@ class LegacyCodeplug:
         for i in range(CT_MAX):
             area[i * CT_SIZE] = (i + 1) & 0xFF
         for new, old in enumerate(order[:CT_MAX]):
-            c = self.contacts.get(old) or Contact(name="All Call", ctype=2, dmr_id=16777215)
+            c = self.contacts.get(old) or Contact(name=tr("All Call"), ctype=2, dmr_id=16777215)
             r = bytearray(b"\xFF" * CT_SIZE)
             r[0] = (new + 1) & 0xFF
             if new == 0:
@@ -253,7 +254,7 @@ class LegacyCodeplug:
             if c.raw and c.raw[0x10:0x20] and get_name(c.raw, 0x10, 16) == (c.name or "").strip():
                 r[0x10:0x20] = c.raw[0x10:0x20]
             else:
-                put_name(r, 0x10, c.name or ("All Call" if new == 0 else ""), 16)
+                put_name(r, 0x10, c.name or (tr("All Call") if new == 0 else ""), 16)
             area[new * CT_SIZE:(new + 1) * CT_SIZE] = r
         img[A_CONTACT:A_CONTACT + len(area)] = area
 
@@ -364,25 +365,25 @@ class LegacyCodeplug:
     def validate(self) -> list[str]:
         pb = []
         if 0 not in self.contacts:
-            pb.append("Le contact n°1 « All Call » est obligatoire.")
+            pb.append(tr("Le contact n°1 « All Call » est obligatoire."))
         if len(self.contacts) > CT_MAX:
-            pb.append(f"Plus de {CT_MAX} contacts.")
+            pb.append(tr('Plus de {0} contacts.').format(CT_MAX))
         for slot, ch in sorted(self.channels.items()):
-            lab = f"Canal {slot + 1} « {ch.name} »"
+            lab = tr('Canal {0} « {1} »').format(slot + 1, ch.name)
             for nm, f in (("RX", ch.rx), ("TX", ch.tx)):
                 if f and not (1_800_000 <= f <= 100_000_000):
-                    pb.append(f"{lab} : fréquence {nm} {fmt_mhz(f)} MHz hors plage.")
+                    pb.append(tr('{0} : fréquence {1} {2} MHz hors plage.').format(lab, nm, fmt_mhz(f)))
             if not ch.rx:
-                pb.append(f"{lab} : fréquence RX manquante.")
+                pb.append(tr('{0} : fréquence RX manquante.').format(lab))
         for slot, c in self.contacts.items():
             if slot and not 0 < c.dmr_id <= 16_777_215:
-                pb.append(f"Contact « {c.name} » : ID DMR invalide ({c.dmr_id}).")
+                pb.append(tr('Contact « {0} » : ID DMR invalide ({1}).').format(c.name, c.dmr_id))
         for z in self.zones.values():
             if len(z.channels) > ZN_CH_MAX:
-                pb.append(f"Zone « {z.name} » : plus de {ZN_CH_MAX} canaux.")
+                pb.append(tr('Zone « {0} » : plus de {1} canaux.').format(z.name, ZN_CH_MAX))
         for g in self.groups.values():
             if len(g.contacts) > GL_IDS:
-                pb.append(f"Groupe « {g.name} » : plus de {GL_IDS} contacts.")
+                pb.append(tr('Groupe « {0} » : plus de {1} contacts.').format(g.name, GL_IDS))
         return pb
 
 
@@ -394,12 +395,12 @@ def convert_into(old: LegacyCodeplug, new) -> list[str]:
     """
     notes = []
     L = new.LIMITS
-    contacts = {0: new.contacts.get(0) or Contact(name="All Call", ctype=2, dmr_id=16777215)}
+    contacts = {0: new.contacts.get(0) or Contact(name=tr("All Call"), ctype=2, dmr_id=16777215)}
     for i, c in sorted(old.contacts.items()):
         if i == 0:
             continue
         if i >= L["contacts"]:
-            notes.append(f"Contact « {c.name} » ignoré (au-delà de {L['contacts']}).")
+            notes.append(tr('Contact « {0} » ignoré (au-delà de {1}).').format(c.name, L['contacts']))
             continue
         contacts[i] = Contact(name=c.name, ctype=c.ctype, dmr_id=c.dmr_id)
     new.contacts = contacts
@@ -407,7 +408,7 @@ def convert_into(old: LegacyCodeplug, new) -> list[str]:
     groups = {}
     for i, g in sorted(old.groups.items()):
         if i >= L["groups"]:
-            notes.append(f"Groupe RX « {g.name} » ignoré (au-delà de {L['groups']}).")
+            notes.append(tr('Groupe RX « {0} » ignoré (au-delà de {1}).').format(g.name, L['groups']))
             continue
         groups[i] = GroupList(name=g.name, contacts=[c for c in g.contacts if c in contacts])
     new.groups = groups
@@ -436,10 +437,10 @@ def convert_into(old: LegacyCodeplug, new) -> list[str]:
     for i, nz in late:          # zones au-delà de la limite : déplacées sur un emplacement libre
         slot = next((k for k in range(L["zones"]) if k not in zones), None)
         if slot is None:
-            notes.append(f"Zone « {nz.name} » ignorée (plus de place).")
+            notes.append(tr('Zone « {0} » ignorée (plus de place).').format(nz.name))
             continue
         zones[slot] = nz
-        notes.append(f"Zone « {nz.name} » déplacée de la position {i + 1} à {slot + 1}.")
+        notes.append(tr('Zone « {0} » déplacée de la position {1} à {2}.').format(nz.name, i + 1, slot + 1))
     new.zones = zones
 
     if old.settings.radio_id:

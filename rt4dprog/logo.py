@@ -9,6 +9,7 @@ L'affichage du logo au démarrage se règle dans l'onglet Menu démarrage (« Lo
 """
 
 from __future__ import annotations
+from .i18n import tr
 
 W, H = 128, 64
 SIZE = 1024
@@ -30,7 +31,7 @@ def encode(px) -> bytes:
 def decode(data: bytes):
     """1024 octets -> px[y][x] (booléens)."""
     if len(data) < SIZE:
-        raise ValueError("logo : 1024 octets attendus")
+        raise ValueError(tr("logo : 1024 octets attendus"))
     return [[bool(data[(7 - y // 8) * 128 + x] >> (y % 8) & 1) for x in range(W)] for y in range(H)]
 
 
