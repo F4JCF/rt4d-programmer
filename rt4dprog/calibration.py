@@ -20,6 +20,7 @@ Les 16 premiers octets de chaque bloc et l'en-tête ne sont pas compris : ils ne
 """
 
 from __future__ import annotations
+from .i18n import tr
 
 import datetime
 import hashlib
@@ -35,29 +36,29 @@ STEP_MHZ = 5
 
 # (numéro, libellé, MHz de base, MHz de fin) — ordre des blocs dans la zone de calibration
 BANDS = [
-    (0, "VHF 136-174 MHz", 135, 174),
-    (1, "UHF 400-480 MHz", 400, 480),
-    (2, "18-64 MHz", 18, 64),
-    (3, "64-136 MHz", 64, 136),
-    (4, "174-240 MHz", 174, 240),
-    (5, "240-320 MHz", 240, 320),
-    (6, "320-400 MHz", 320, 400),
-    (7, "480-560 MHz", 480, 560),
-    (8, "560-660 MHz", 560, 660),
-    (9, "840-920 MHz", 840, 920),
-    (10, "920-1000 MHz", 920, 1000),
+    (0, tr("VHF 136-174 MHz"), 135, 174),
+    (1, tr("UHF 400-480 MHz"), 400, 480),
+    (2, tr("18-64 MHz"), 18, 64),
+    (3, tr("64-136 MHz"), 64, 136),
+    (4, tr("174-240 MHz"), 174, 240),
+    (5, tr("240-320 MHz"), 240, 320),
+    (6, tr("320-400 MHz"), 320, 400),
+    (7, tr("480-560 MHz"), 480, 560),
+    (8, tr("560-660 MHz"), 560, 660),
+    (9, tr("840-920 MHz"), 840, 920),
+    (10, tr("920-1000 MHz"), 920, 1000),
 ]
 # Bandes où le poste émet (radioamateur 144-146 et 430-440 comprises) : seules modifiables
 EDITABLE_BANDS = (0, 1)
 
 # (clé, décalage dans le bloc, libellé, min, max, écart maximal autorisé par rapport à l'origine)
 ROWS = [
-    ("pa_high", 0x10, "Ampli émission — puissance haute (REG_36)", 0, 63, 8),
-    ("pa_low", 0x20, "Ampli émission — puissance basse (REG_36)", 0, 63, 8),
-    ("sq_w_noise", 0x30, "Squelch large — bruit (REG_4F)", 8, 240, 12),
-    ("sq_w_rssi", 0x40, "Squelch large — RSSI (REG_78)", 8, 240, 12),
-    ("sq_n_noise", 0x50, "Squelch étroit — bruit (REG_4F)", 8, 240, 12),
-    ("sq_n_rssi", 0x60, "Squelch étroit — RSSI (REG_78)", 8, 240, 12),
+    ("pa_high", 0x10, tr("Ampli émission — puissance haute (REG_36)"), 0, 63, 8),
+    ("pa_low", 0x20, tr("Ampli émission — puissance basse (REG_36)"), 0, 63, 8),
+    ("sq_w_noise", 0x30, tr("Squelch large — bruit (REG_4F)"), 8, 240, 12),
+    ("sq_w_rssi", 0x40, tr("Squelch large — RSSI (REG_78)"), 8, 240, 12),
+    ("sq_n_noise", 0x50, tr("Squelch étroit — bruit (REG_4F)"), 8, 240, 12),
+    ("sq_n_rssi", 0x60, tr("Squelch étroit — RSSI (REG_78)"), 8, 240, 12),
 ]
 ROW_BY_KEY = {r[0]: r for r in ROWS}
 
@@ -84,15 +85,15 @@ def point_for(freq_mhz: float, band: int) -> int:
 def check(data: bytes) -> str | None:
     """None si la zone ressemble à une calibration RT-4D, sinon la raison."""
     if len(data) != CAL_SIZE:
-        return f"taille {len(data)} octets au lieu de {CAL_SIZE}"
+        return tr('taille {0} octets au lieu de {1}').format(len(data), CAL_SIZE)
     if data[0] != MAGIC:
-        return f"octet magique 0x{data[0]:02X} au lieu de 0x{MAGIC:02X} (calibration absente ?)"
+        return tr('octet magique 0x{0:02X} au lieu de 0x{1:02X} (calibration absente ?)').format(data[0], MAGIC)
     for band in EDITABLE_BANDS:
         for key, off, label, lo, hi, _ in ROWS:
             a = BAND_BASE + band * BAND_SIZE + off
             row = data[a:a + NPOINTS]
             if key.startswith("pa") and max(row) > 63:
-                return f"{BANDS[band][1]} : {label} hors plage"
+                return tr('{0} : {1} hors plage').format(BANDS[band][1], label)
     return None
 
 
@@ -104,13 +105,13 @@ class Calibration:
     def __init__(self, data: bytes):
         err = check(bytes(data))
         if err:
-            raise CalibrationError("Calibration non reconnue : " + err)
+            raise CalibrationError(tr("Calibration non reconnue : ") + err)
         self.original = bytes(data)
         self.data = bytearray(data)
 
     def _addr(self, band: int, key: str, i: int) -> int:
         if not 0 <= i < NPOINTS:
-            raise CalibrationError("point hors plage")
+            raise CalibrationError(tr("point hors plage"))
         return BAND_BASE + band * BAND_SIZE + ROW_BY_KEY[key][1] + i
 
     def get(self, band: int, key: str, i: int) -> int:
@@ -125,15 +126,14 @@ class Calibration:
     def set(self, band: int, key: str, i: int, value: int):
         """Modifie une valeur, avec contrôle de plage et d'écart par rapport à l'origine."""
         if band not in EDITABLE_BANDS:
-            raise CalibrationError(f"{BANDS[band][1]} : bande non modifiable.")
+            raise CalibrationError(tr('{0} : bande non modifiable.').format(BANDS[band][1]))
         _, _, label, lo, hi, dmax = ROW_BY_KEY[key]
         value = int(value)
         if not lo <= value <= hi:
-            raise CalibrationError(f"{label} : {value} hors de la plage {lo}-{hi}.")
+            raise CalibrationError(tr('{0} : {1} hors de la plage {2}-{3}.').format(label, value, lo, hi))
         orig = self.get_original(band, key, i)
         if abs(value - orig) > dmax:
-            raise CalibrationError(f"{label}, point {i} : écart de {value - orig:+d} par rapport à "
-                                   f"l'origine ({orig}) ; maximum autorisé ±{dmax}.")
+            raise CalibrationError(tr("{0}, point {1} : écart de {2:+d} par rapport à l'origine ({3}) ; maximum autorisé ±{4}.").format(label, i, value - orig, orig, dmax))
         self.data[self._addr(band, key, i)] = value
 
     def reset(self):
@@ -155,7 +155,7 @@ class Calibration:
         allowed = {self._addr(b, k, i) for b in EDITABLE_BANDS for k, *_ in ROWS for i in range(NPOINTS)}
         for a in range(CAL_SIZE):
             if self.data[a] != self.original[a] and a not in allowed:
-                raise CalibrationError(f"octet 0x{a:03X} modifié hors des tables autorisées")
+                raise CalibrationError(tr('octet 0x{0:03X} modifié hors des tables autorisées').format(a))
         out = bytes(self.data)
         err = check(out)
         if err:
@@ -171,7 +171,7 @@ def confirm_phrase(operator: str) -> str:
 def check_operator(operator: str) -> str | None:
     op = operator.strip()
     if len(op) < 3 or not all(c.isalnum() or c in "-/" for c in op):
-        return "indiquez l'indicatif (ou le nom) de l'opérateur : au moins 3 lettres ou chiffres"
+        return tr("indiquez l'indicatif (ou le nom) de l'opérateur : au moins 3 lettres ou chiffres")
     return None
 
 
@@ -190,11 +190,11 @@ def load_file(path: str) -> bytes:
     with open(path, "rb") as f:
         data = f.read()
     if len(data) not in (CAL_SIZE, 2 * CAL_SIZE) and len(data) < 0x2000:
-        raise CalibrationError("fichier trop petit pour contenir une calibration")
+        raise CalibrationError(tr("fichier trop petit pour contenir une calibration"))
     data = data[:CAL_SIZE]
     err = check(data)
     if err:
-        raise CalibrationError("Ce fichier ne contient pas une calibration du RT-4D : " + err)
+        raise CalibrationError(tr("Ce fichier ne contient pas une calibration du RT-4D : ") + err)
     return data
 
 
@@ -203,13 +203,12 @@ def journal(folder: str, operator: str, changes, before: bytes, after: bytes) ->
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, "journal-calibration.txt")
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    lines = [f"{now}  opérateur {operator.strip().upper()}",
-             f"  avant {sha(before)[:16]}  après {sha(after)[:16]}"]
+    lines = [tr('{0}  opérateur {1}').format(now, operator.strip().upper()),
+             tr('  avant {0}  après {1}').format(sha(before)[:16], sha(after)[:16])]
     for band, key, i, a, b in changes:
-        lines.append(f"  {BANDS[band][1]}  {ROW_BY_KEY[key][2]}  point {i} "
-                     f"({points(band)[i][1] if i < len(points(band)) else '-'} MHz) : {a} -> {b}")
+        lines.append(tr('  {0}  {1}  point {2} ({3} MHz) : {4} -> {5}').format(BANDS[band][1], ROW_BY_KEY[key][2], i, points(band)[i][1] if i < len(points(band)) else '-', a, b))
     if not changes:
-        lines.append("  restauration complète d'une calibration enregistrée")
+        lines.append(tr("  restauration complète d'une calibration enregistrée"))
     with open(path, "a", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     return path

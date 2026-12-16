@@ -1,4 +1,4 @@
-name: Compilation Windows + Linux
+name: Compilation Windows + Linux + macOS
 
 on:
   push:
@@ -33,6 +33,9 @@ jobs:
           - os: ubuntu-22.04
             name: RT4D-Programmer-Linux
             exe: RT4D-Programmer
+          - os: macos-latest
+            name: RT4D-Programmer-macOS
+            exe: RT4D-Programmer.app
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -57,16 +60,70 @@ jobs:
           sudo apt-get install -y -qq libxcb-cursor0
           echo "EXTRA_BIN=--add-binary /usr/lib/x86_64-linux-gnu/libxcb-cursor.so.0:." >> "$GITHUB_ENV"
       - name: Compilation PyInstaller
+        if: runner.os != 'macOS'
         shell: bash
         run: >
           pyinstaller --noconfirm --onefile --windowed
           --name RT4D-Programmer
           --icon icon.ico
           --add-data "icon.png:."
+          --add-data "rt4dprog/lang:rt4dprog/lang"
           $EXTRA_BIN
           --collect-submodules serial.tools
           --collect-data certifi
           main.py
+      - name: Compilation PyInstaller (macOS, application .app)
+        if: runner.os == 'macOS'
+        run: |
+          # icône .icns à partir de icon.png
+          mkdir icon.iconset
+          for s in 16 32 128 256 512; do
+            sips -z $s $s icon.png --out icon.iconset/icon_${s}x${s}.png > /dev/null
+            sips -z $((s*2)) $((s*2)) icon.png --out icon.iconset/icon_${s}x${s}@2x.png > /dev/null
+          done
+          iconutil -c icns icon.iconset -o icon.icns
+          pyinstaller --noconfirm --onedir --windowed \
+            --name RT4D-Programmer \
+            --icon icon.icns \
+            --osx-bundle-identifier org.f4jcf.rt4d-programmer \
+            --add-data "icon.png:." \
+            --add-data "rt4dprog/lang:rt4dprog/lang" \
+            --collect-submodules serial.tools \
+            --collect-data certifi \
+            main.py
+          # signature ad hoc (obligatoire sur Apple Silicon ; pas de certificat Apple Developer)
+          codesign --force --deep -s - dist/RT4D-Programmer.app
+          codesign --verify --deep --strict dist/RT4D-Programmer.app
+      - name: Fichiers de langue présents dans l'application (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          n=$(find dist/RT4D-Programmer.app -path '*rt4dprog/lang/*.json' | wc -l)
+          echo "$n fichiers de langue"
+          [ "$n" -ge 5 ] || { echo "Fichiers de langue manquants dans le paquet"; exit 1; }
+      - name: Test de démarrage macOS
+        if: runner.os == 'macOS'
+        run: |
+          python - <<'PY'
+          import os, subprocess, sys
+          env = dict(os.environ, QT_QPA_PLATFORM="offscreen", HOME=os.environ.get("RUNNER_TEMP", "/tmp"))
+          p = subprocess.Popen(["dist/RT4D-Programmer.app/Contents/MacOS/RT4D-Programmer"], env=env,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+          try:
+              out, _ = p.communicate(timeout=15)
+          except subprocess.TimeoutExpired:       # toujours en marche : l'interface a démarré
+              p.kill()
+              print("Démarrage correct")
+              sys.exit(0)
+          print(out)
+          print("Le logiciel s'est arrêté (code %s)" % p.returncode)
+          sys.exit(1)
+          PY
+      - name: Fichiers de langue présents dans l'exécutable (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          n=$(grep -a -o 'rt4dprog/lang/[a-z]*\.json' dist/RT4D-Programmer | sort -u | wc -l)
+          echo "$n fichiers de langue"
+          [ "$n" -ge 5 ] || { echo "Fichiers de langue manquants dans le paquet"; exit 1; }
       - name: Test de démarrage Linux (sans libxcb-cursor0 installée, comme sur Linux Mint)
         if: runner.os == 'Linux'
         run: |
@@ -92,6 +149,11 @@ jobs:
         shell: bash
         run: |
           mkdir out rel
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            ditto -c -k --keepParent "dist/${{ matrix.exe }}" "rel/${{ matrix.name }}.zip"
+            ls -l rel
+            exit 0
+          fi
           cp "dist/${{ matrix.exe }}" out/
           cp README.md LICENSE NOTICE out/
           if [ "$RUNNER_OS" = "Windows" ]; then
@@ -146,6 +208,7 @@ jobs:
             echo
             echo "Windows : installez avec RT4D-Programmer-Setup (ou lancez directement RT4D-Programmer.exe)."
             echo "Linux : RT4D-Programmer-Linux (rendez-le exécutable)."
+            echo "macOS : RT4D-Programmer-macOS.zip (application non signée par Apple : clic droit → Ouvrir la première fois)."
             echo "Les versions déjà installées proposent la mise à jour automatiquement (menu « Mise à jour »)."
           } > notes.md
           cat notes.md

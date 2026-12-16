@@ -8,6 +8,7 @@ l'ancien fichier une fois le logiciel fermé et le relance.
 """
 
 from __future__ import annotations
+from .i18n import tr
 
 import hashlib
 import json
@@ -28,7 +29,7 @@ REPO = "F4JCF/rt4d-programmer"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 PAGE = f"https://github.com/{REPO}/releases/latest"
 ASSET = "RT4D-Programmer.exe" if sys.platform == "win32" else "RT4D-Programmer-Linux"
-HEADERS = {"User-Agent": f"RT4D-Programmer/{__version__}", "Accept": "application/vnd.github+json"}
+HEADERS = {"User-Agent": 'RT4D-Programmer/{0}'.format(__version__), "Accept": "application/vnd.github+json"}
 
 
 def _ssl_context():
@@ -55,8 +56,8 @@ def is_newer(remote, local=__version__):
 
 def can_self_update():
     """Remplacement automatique de l'exécutable compilé, si son dossier est modifiable."""
-    if not getattr(sys, "frozen", False):
-        return False
+    if not getattr(sys, "frozen", False) or sys.platform == "darwin":
+        return False          # macOS : on ouvre la page de téléchargement (application .app non signée)
     return os.access(os.path.dirname(os.path.abspath(sys.executable)), os.W_OK)
 
 
@@ -84,7 +85,7 @@ def _info_from_page() -> dict:
     req = urllib.request.Request(PAGE, headers={"User-Agent": HEADERS["User-Agent"]})
     try:
         opener.open(req, timeout=15)
-        raise RuntimeError("réponse inattendue de GitHub")
+        raise RuntimeError(tr("réponse inattendue de GitHub"))
     except urllib.error.HTTPError as e:
         loc = e.headers.get("Location", "")
         if e.code not in (301, 302, 303, 307, 308) or "/tag/" not in loc:
@@ -115,8 +116,8 @@ class Updater(QObject):
                 self.checked.emit(fn(), manual)
                 return
             except urllib.error.HTTPError as e:
-                errors.append("aucune version publiée n'est accessible" if e.code == 404
-                              else f"erreur HTTP {e.code}")
+                errors.append(tr("aucune version publiée n'est accessible") if e.code == 404
+                              else tr('erreur HTTP {0}').format(e.code))
             except Exception as e:
                 errors.append(str(e))
         self.checked.emit(RuntimeError(" / ".join(dict.fromkeys(errors))), manual)
@@ -151,7 +152,7 @@ class Updater(QObject):
             done = 0
             while True:
                 if self._cancel:
-                    raise RuntimeError("téléchargement annulé")
+                    raise RuntimeError(tr("téléchargement annulé"))
                 chunk = r.read(256 * 1024)
                 if not chunk:
                     break
@@ -160,14 +161,14 @@ class Updater(QObject):
                 done += len(chunk)
                 self.progress.emit(done, total)
         if total and done != total:
-            raise RuntimeError("fichier incomplet")
+            raise RuntimeError(tr("fichier incomplet"))
         if info.get("sha256") and h.hexdigest().lower() != info["sha256"].lower():
-            raise RuntimeError("l'empreinte du fichier ne correspond pas : téléchargement corrompu")
+            raise RuntimeError(tr("l'empreinte du fichier ne correspond pas : téléchargement corrompu"))
         with open(dest, "rb") as f:
             head = f.read(4)
         if (sys.platform == "win32" and head[:2] != b"MZ") or \
                 (sys.platform != "win32" and head != b"\x7fELF"):
-            raise RuntimeError("le fichier téléchargé n'est pas un programme valide")
+            raise RuntimeError(tr("le fichier téléchargé n'est pas un programme valide"))
         return dest
 
 
@@ -196,9 +197,7 @@ def _wait_lines():
     image = os.path.basename(sys.executable)
     out = "@echo off\n"
     for pid in sorted({os.getpid(), os.getppid()}):
-        out += (f":attente{pid}\n"
-                f'tasklist /FI "PID eq {pid}" /FI "IMAGENAME eq {image}" 2>nul | find " {pid} " >nul && '
-                f"(ping -n 2 127.0.0.1 >nul & goto attente{pid})\n")
+        out += (':attente{0}\ntasklist /FI "PID eq {1}" /FI "IMAGENAME eq {2}" 2>nul | find " {3} " >nul && (ping -n 2 127.0.0.1 >nul & goto attente{4})\n'.format(pid, pid, image, pid, pid))
     return out + "ping -n 2 127.0.0.1 >nul\n"
 
 
@@ -207,20 +206,11 @@ def install_and_restart(new_exe):
     exe = os.path.abspath(sys.executable)
     if sys.platform != "win32":
         os.chmod(new_exe, 0o755)
-        spawn_detached(["sh", "-c", f"while kill -0 {os.getpid()} 2>/dev/null; do sleep 0.5; done\n"
-                        f'mv -f "{new_exe}" "{exe}" && chmod +x "{exe}"\nexec "{exe}"'])
+        spawn_detached(["sh", "-c", 'while kill -0 {0} 2>/dev/null; do sleep 0.5; done\nmv -f "{1}" "{2}" && chmod +x "{3}"\nexec "{4}"'.format(os.getpid(), new_exe, exe, exe, exe)])
         return
     bat = os.path.join(tempfile.gettempdir(), "rt4dprog_maj.bat")
     with open(bat, "w", encoding="mbcs") as f:
-        f.write(_wait_lines() + f"""set essai=0
-:copie
-move /y "{new_exe}" "{exe}" >nul 2>&1 && goto relance
-set /a essai+=1
-if %essai% lss 20 (ping -n 2 127.0.0.1 >nul & goto copie)
-:relance
-start "" "{exe}"
-del "%~f0"
-""")
+        f.write(_wait_lines() + 'set essai=0\n:copie\nmove /y "{0}" "{1}" >nul 2>&1 && goto relance\nset /a essai+=1\nif %essai% lss 20 (ping -n 2 127.0.0.1 >nul & goto copie)\n:relance\nstart "" "{2}"\ndel "%~f0"\n'.format(new_exe, exe, exe))
     spawn_detached(["cmd", "/c", bat])
 
 

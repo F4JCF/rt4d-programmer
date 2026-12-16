@@ -5,6 +5,8 @@ L'image du codeplug en mémoire suit le format de fichier « .4rdmf »
 une région de la flash SPI de la radio.
 """
 
+from .i18n import tr
+
 FILE_SIZE = 0x43500
 FILE_SIZE_LEGACY = 0x43400        # anciens fichiers sans noms DTMF
 
@@ -23,14 +25,14 @@ SECTIONS = {
 }
 
 SECTION_LABELS = {
-    "settings": "Réglages généraux",
-    "channels": "Canaux",
-    "contacts": "Contacts DMR",
-    "groups": "Groupes RX",
-    "keys": "Clés de chiffrement",
-    "zones": "Zones",
-    "fm": "Radio FM",
-    "dtmf": "Noms DTMF",
+    "settings": tr("Réglages généraux"),
+    "channels": tr("Canaux"),
+    "contacts": tr("Contacts DMR"),
+    "groups": tr("Groupes RX"),
+    "keys": tr("Clés de chiffrement"),
+    "zones": tr("Zones"),
+    "fm": tr("Radio FM"),
+    "dtmf": tr("Noms DTMF"),
 }
 
 # Sections que le logiciel sait relire et écrire
@@ -55,25 +57,25 @@ ZN_SCAN_OFF = 0x1A4
 # Régions de la flash complète (pour restauration d'une sauvegarde 4 Mo)
 # (numéro, adresse, taille, nom)
 SPI_RESTORE_REGIONS = [
-    (0x40, 0x000000, 0x001000, "Calibration"),
-    (0x90, 0x002000, 0x001000, "Réglages"),
-    (0x91, 0x004000, 0x00C000, "Canaux"),
-    (0x92, 0x01C000, 0x020000, "Zones"),
-    (0x93, 0x05C000, 0x010000, "Contacts"),
-    (0x94, 0x07C000, 0x003000, "Groupes"),
-    (0x95, 0x082000, 0x003000, "Clés DMR"),
-    (0x96, 0x088000, 0x00C000, "Journal d'appels"),
-    (0x97, 0x094000, 0x001000, "SMS prédéfinis"),
-    (0x98, 0x0C6000, 0x008000, "Programmations"),
-    (0x99, 0x0D6000, 0x001000, "Radio FM"),
-    (0x9A, 0x100000, 0x001000, "Logo de démarrage"),
-    (0x9B, 0x126000, 0x001000, "Inconnu 9B"),
-    (0x9C, 0x14C000, 0x018000, "Table UTF16"),
-    (0x9D, 0x164000, 0x024000, "Phonèmes"),
-    (0x9E, 0x188000, 0x010000, "Inconnu 9E"),
-    (0x9F, 0x198000, 0x004000, "Inconnu 9F"),
-    (0xA0, 0x19C000, 0x002000, "Polices 1"),
-    (0xA1, 0x19E000, 0x0B4000, "Polices 2"),
-    (0xA2, 0x343000, 0x00F000, "Inconnu A2"),
-    (0xA3, 0x352000, 0x0AE000, "Voix"),
+    (0x40, 0x000000, 0x001000, tr("Calibration")),
+    (0x90, 0x002000, 0x001000, tr("Réglages")),
+    (0x91, 0x004000, 0x00C000, tr("Canaux")),
+    (0x92, 0x01C000, 0x020000, tr("Zones")),
+    (0x93, 0x05C000, 0x010000, tr("Contacts")),
+    (0x94, 0x07C000, 0x003000, tr("Groupes")),
+    (0x95, 0x082000, 0x003000, tr("Clés DMR")),
+    (0x96, 0x088000, 0x00C000, tr("Journal d'appels")),
+    (0x97, 0x094000, 0x001000, tr("SMS prédéfinis")),
+    (0x98, 0x0C6000, 0x008000, tr("Programmations")),
+    (0x99, 0x0D6000, 0x001000, tr("Radio FM")),
+    (0x9A, 0x100000, 0x001000, tr("Logo de démarrage")),
+    (0x9B, 0x126000, 0x001000, tr("Inconnu 9B")),
+    (0x9C, 0x14C000, 0x018000, tr("Table UTF16")),
+    (0x9D, 0x164000, 0x024000, tr("Phonèmes")),
+    (0x9E, 0x188000, 0x010000, tr("Inconnu 9E")),
+    (0x9F, 0x198000, 0x004000, tr("Inconnu 9F")),
+    (0xA0, 0x19C000, 0x002000, tr("Polices 1")),
+    (0xA1, 0x19E000, 0x0B4000, tr("Polices 2")),
+    (0xA2, 0x343000, 0x00F000, tr("Inconnu A2")),
+    (0xA3, 0x352000, 0x0AE000, tr("Voix")),
 ]

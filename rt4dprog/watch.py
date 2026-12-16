@@ -6,6 +6,7 @@ Emplacement : secteur du logo (0x100000), décalage 0xC00 :
 Le reste du secteur (logo, réglages des modes, journal) n'est pas touché.
 """
 from __future__ import annotations
+from .i18n import tr
 
 import struct
 
@@ -22,7 +23,7 @@ class WatchError(ValueError):
 def decode(sector: bytes) -> list[int]:
     """Liste des ID du secteur (4 Ko) ; [] s'il n'y en a pas."""
     if len(sector) < OFFSET + 8:
-        raise WatchError("secteur trop court")
+        raise WatchError(tr("secteur trop court"))
     magic, n = struct.unpack_from("<IB", sector, OFFSET)
     if magic != MAGIC:
         return []
@@ -33,7 +34,7 @@ def decode(sector: bytes) -> list[int]:
 def encode(ids: list[int]) -> bytes:
     ids = clean(ids)
     if len(ids) > MAX:
-        raise WatchError("%d stations au plus" % MAX)
+        raise WatchError(tr("%d stations au plus") % MAX)
     return (struct.pack("<IB3x", MAGIC, len(ids)) + b"".join(struct.pack("<I", i) for i in ids)).ljust(SIZE, b"\0")
 
 
@@ -43,7 +44,7 @@ def clean(ids) -> list[int]:
     for i in ids:
         i = int(i)
         if not 1 <= i <= 0xFFFFFE:
-            raise WatchError("ID DMR invalide : %d" % i)
+            raise WatchError(tr("ID DMR invalide : %d") % i)
         if i not in out:
             out.append(i)
     return out
@@ -52,6 +53,6 @@ def clean(ids) -> list[int]:
 def build_sector(cur: bytes, ids: list[int]) -> bytes:
     """Nouveau secteur : la liste remplace l'ancienne, tout le reste est gardé."""
     if len(cur) != 4096:
-        raise WatchError("secteur de 4 Ko attendu")
+        raise WatchError(tr("secteur de 4 Ko attendu"))
     data = encode(ids)
     return cur[:OFFSET] + data + cur[OFFSET + SIZE:]

@@ -1,6 +1,7 @@
 """Onglets d'édition : canaux, contacts, groupes RX, zones, réglages."""
 
 from __future__ import annotations
+from .i18n import N_, tr
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QAbstractItemView, QStyledItemDelegate, QCheckBox, QComboBox, QDoubleSpinBox,
@@ -14,7 +15,7 @@ from . import tones
 from .codeplug import (ANALOG_MODS, CONTACT_TYPES, RX_TX, Channel, Codeplug, Contact,
                        GroupList, Zone, fmt_mhz, mhz_to_raw)
 
-TOT_LABELS = ["Désactivé"] + [f"{(i * 5) if i <= 3 else (i - 2) * 15} s" for i in range(1, 64)]
+TOT_LABELS = [tr("Désactivé")] + [f"{(i * 5) if i <= 3 else (i - 2) * 15} s" for i in range(1, 64)]
 
 
 def _ro(text) -> QTableWidgetItem:
@@ -70,18 +71,18 @@ class BaseTab(QWidget):
 # ───────────────────────────── Canaux ─────────────────────────────
 
 class ChannelsTab(BaseTab):
-    COLS = ["N°", "Nom", "Mode", "RX (MHz)", "TX (MHz)", "Puiss.", "Modul.", "Largeur",
-            "Ton RX", "Ton TX", "CC", "Slot", "Contact", "Groupe RX", "Scan"]
+    COLS = ["N°", tr("Nom"), tr("Mode"), tr("RX (MHz)"), tr("TX (MHz)"), tr("Puiss."), tr("Modul."), tr("Largeur"),
+            tr("Ton RX"), tr("Ton TX"), "CC", tr("Slot"), tr("Contact"), tr("Groupe RX"), tr("Scan")]
 
     def __init__(self):
         super().__init__()
         root = QVBoxLayout(self)
         bar = QHBoxLayout()
-        self.filter = QLineEdit(placeholderText="Rechercher un canal…")
+        self.filter = QLineEdit(placeholderText=tr("Rechercher un canal…"))
         self.filter.textChanged.connect(self.refresh)
         bar.addWidget(self.filter, 1)
-        for text, fn in (("Ajouter", self.add), ("Dupliquer", self.duplicate),
-                         ("Supprimer", self.delete)):
+        for text, fn in ((tr("Ajouter"), self.add), (tr("Dupliquer"), self.duplicate),
+                         (tr("Supprimer"), self.delete)):
             b = QPushButton(text)
             b.clicked.connect(fn)
             bar.addWidget(b)
@@ -100,23 +101,23 @@ class ChannelsTab(BaseTab):
         self.table.itemSelectionChanged.connect(self.on_select)
         split.addWidget(self.table)
 
-        form_box = QGroupBox("Canal sélectionné")
+        form_box = QGroupBox(tr("Canal sélectionné"))
         f = QFormLayout(form_box)
         self.e_name = QLineEdit(maxLength=16)
         self.e_mode = QComboBox()
-        self.e_mode.addItems(["Analogique", "Numérique (DMR)"])
+        self.e_mode.addItems([tr("Analogique"), tr("Numérique (DMR)")])
         self.e_rx = QDoubleSpinBox(decimals=5, minimum=18.0, maximum=1000.0, singleStep=0.0125)
         self.e_tx = QDoubleSpinBox(decimals=5, minimum=0.0, maximum=1000.0, singleStep=0.0125)
-        self.e_tx.setSpecialValueText("RX seul (pas d'émission)")
+        self.e_tx.setSpecialValueText(tr("RX seul (pas d'émission)"))
         txrow = QHBoxLayout()
         txrow.addWidget(self.e_tx, 1)
         self.e_shift = QComboBox()
-        self.e_shift.addItems(["Décalage…", "Simplex", "−0,600", "+0,600", "−1,600",
+        self.e_shift.addItems([tr("Décalage…"), tr("Simplex"), "−0,600", "+0,600", "−1,600",
                                "−7,600", "+7,600", "−9,400", "+9,400"])
         txrow.addWidget(self.e_shift)
         self.e_power = QComboBox()
-        self.e_power.addItems(["Haute", "Basse"])
-        self.e_scan = QCheckBox("Inclus dans le balayage")
+        self.e_power.addItems([tr("Haute"), tr("Basse")])
+        self.e_scan = QCheckBox(tr("Inclus dans le balayage"))
         self.e_rxtx = QComboBox()
         self.e_rxtx.addItems(RX_TX)
         self.e_tot = QComboBox()
@@ -125,36 +126,36 @@ class ChannelsTab(BaseTab):
         self.e_mod = QComboBox()
         self.e_mod.addItems(ANALOG_MODS)
         self.e_bw = QComboBox()
-        self.e_bw.addItems(["Large (25 kHz)", "Étroite (12,5 kHz)"])
+        self.e_bw.addItems([tr("Large (25 kHz)"), tr("Étroite (12,5 kHz)")])
         self.e_rxtone = QComboBox(editable=True)
         self.e_txtone = QComboBox(editable=True)
         for c in (self.e_rxtone, self.e_txtone):
             c.addItems(tones.tone_choices())
-            c.setItemText(0, "Aucun")
+            c.setItemText(0, tr("Aucun"))
         # numérique
         self.e_cc = QSpinBox(minimum=0, maximum=15)
         self.e_ts = QComboBox()
-        self.e_ts.addItems(["Slot 1", "Slot 2"])
+        self.e_ts.addItems([tr("Slot 1"), tr("Slot 2")])
         self.e_contact = QComboBox()
         self.e_group = QComboBox()
         self.e_idsel = QComboBox()
-        self.e_idsel.addItems(["ID de la radio", "ID propre au canal"])
+        self.e_idsel.addItems([tr("ID de la radio"), tr("ID propre au canal")])
         self.e_dmrid = QSpinBox(minimum=0, maximum=16_777_215)
-        self.e_monitor = QCheckBox("Mode promiscuité (écoute tous les groupes)")
+        self.e_monitor = QCheckBox(tr("Mode promiscuité (écoute tous les groupes)"))
 
-        f.addRow("Nom", self.e_name)
-        f.addRow("Mode", self.e_mode)
-        f.addRow("Fréquence RX (MHz)", self.e_rx)
-        f.addRow("Fréquence TX (MHz)", txrow)
-        f.addRow("Puissance", self.e_power)
-        f.addRow("RX / TX", self.e_rxtx)
-        f.addRow("Limite d'émission", self.e_tot)
+        f.addRow(tr("Nom"), self.e_name)
+        f.addRow(tr("Mode"), self.e_mode)
+        f.addRow(tr("Fréquence RX (MHz)"), self.e_rx)
+        f.addRow(tr("Fréquence TX (MHz)"), txrow)
+        f.addRow(tr("Puissance"), self.e_power)
+        f.addRow(tr("RX / TX"), self.e_rxtx)
+        f.addRow(tr("Limite d'émission"), self.e_tot)
         f.addRow("", self.e_scan)
-        self.ana_rows = [("Modulation", self.e_mod), ("Largeur de bande", self.e_bw),
-                         ("Sous-ton RX", self.e_rxtone), ("Sous-ton TX", self.e_txtone)]
-        self.dig_rows = [("Code couleur", self.e_cc), ("Slot", self.e_ts),
-                         ("Contact émission", self.e_contact), ("Groupe RX", self.e_group),
-                         ("Identifiant", self.e_idsel), ("ID du canal", self.e_dmrid),
+        self.ana_rows = [(tr("Modulation"), self.e_mod), (tr("Largeur de bande"), self.e_bw),
+                         (tr("Sous-ton RX"), self.e_rxtone), (tr("Sous-ton TX"), self.e_txtone)]
+        self.dig_rows = [(tr("Code couleur"), self.e_cc), (tr("Slot"), self.e_ts),
+                         (tr("Contact émission"), self.e_contact), (tr("Groupe RX"), self.e_group),
+                         (tr("Identifiant"), self.e_idsel), (tr("ID du canal"), self.e_dmrid),
                          ("", self.e_monitor)]
         for lab, w in self.ana_rows + self.dig_rows:
             f.addRow(lab, w)
@@ -219,7 +220,7 @@ class ChannelsTab(BaseTab):
         ch = cp.channels[s]
         ct = cp.contacts.get(ch.contact) if ch.contact is not None else None
         gl = cp.groups.get(ch.group) if ch.group is not None else None
-        vals = [s + 1, ch.name, "Analog." if ch.analog else "DMR", fmt_mhz(ch.rx), fmt_mhz(ch.tx),
+        vals = [s + 1, ch.name, tr("Analog.") if ch.analog else "DMR", fmt_mhz(ch.rx), fmt_mhz(ch.tx),
                 "H" if ch.power_high else "B",
                 ANALOG_MODS[ch.modulation] if ch.analog else "",
                 ("12,5" if ch.narrow else "25") if ch.analog else "",
@@ -227,7 +228,7 @@ class ChannelsTab(BaseTab):
                 "" if ch.analog else ch.color_code, "" if ch.analog else ch.timeslot + 1,
                 (ct.name if ct else "") if not ch.analog else "",
                 (gl.name if gl else "") if not ch.analog else "",
-                "Oui" if ch.scan else "Non"]
+                tr("Oui") if ch.scan else tr("Non")]
         for c, v in enumerate(vals):
             it = _ro(v)
             if c == 0:
@@ -239,11 +240,11 @@ class ChannelsTab(BaseTab):
         with _Block([self.e_contact, self.e_group]):
             self.e_contact.clear()
             if not cp.LIMITS["contact0_fixed"]:
-                self.e_contact.addItem("(aucun)", None)
+                self.e_contact.addItem(tr("(aucun)"), None)
             for s, c in sorted(cp.contacts.items()):
                 self.e_contact.addItem(f"{c.name} ({c.dmr_id})", s)
             self.e_group.clear()
-            self.e_group.addItem("(aucun)", None)
+            self.e_group.addItem(tr("(aucun)"), None)
             for s, g in sorted(cp.groups.items()):
                 self.e_group.addItem(g.name, s)
 
@@ -273,8 +274,8 @@ class ChannelsTab(BaseTab):
             self.e_tot.setCurrentIndex(min(ch.tot, 63))
             self.e_mod.setCurrentIndex(ch.modulation)
             self.e_bw.setCurrentIndex(1 if ch.narrow else 0)
-            self.e_rxtone.setCurrentText(ch.rx_tone or "Aucun")
-            self.e_txtone.setCurrentText(ch.tx_tone or "Aucun")
+            self.e_rxtone.setCurrentText(ch.rx_tone or tr("Aucun"))
+            self.e_txtone.setCurrentText(ch.tx_tone or tr("Aucun"))
             self.e_cc.setValue(ch.color_code)
             self.e_ts.setCurrentIndex(ch.timeslot)
             i = self.e_contact.findData(ch.contact)
@@ -310,11 +311,11 @@ class ChannelsTab(BaseTab):
         for combo, attr in ((self.e_rxtone, "rx_tone"), (self.e_txtone, "tx_tone")):
             t = combo.currentText()
             try:
-                setattr(ch, attr, tones.normalize("" if t == "Aucun" else t))
+                setattr(ch, attr, tones.normalize("" if t == tr("Aucun") else t))
             except ValueError as e:
-                QMessageBox.warning(self, "Sous-ton invalide", str(e))
+                QMessageBox.warning(self, tr("Sous-ton invalide"), str(e))
                 with _Block([combo]):
-                    combo.setCurrentText(getattr(ch, attr) or "Aucun")
+                    combo.setCurrentText(getattr(ch, attr) or tr("Aucun"))
         ch.color_code = self.e_cc.value()
         ch.timeslot = self.e_ts.currentIndex()
         ch.contact = self.e_contact.currentData()
@@ -343,7 +344,7 @@ class ChannelsTab(BaseTab):
     def add(self):
         slot = self.cp.free_slot(self.cp.channels, self.cp.LIMITS["channels"])
         if slot is None:
-            QMessageBox.warning(self, "Mémoire pleine", "Tous les canaux sont utilisés.")
+            QMessageBox.warning(self, tr("Mémoire pleine"), tr("Tous les canaux sont utilisés."))
             return
         self.cp.channels[slot] = Channel(name=f"CANAL {slot + 1}", analog=True,
                                          rx=14550000, tx=14550000, narrow=False)
@@ -370,8 +371,7 @@ class ChannelsTab(BaseTab):
         sel = self.selected_slots()
         if not sel:
             return
-        if QMessageBox.question(self, "Supprimer", f"Supprimer {len(sel)} canal(aux) ?\n"
-                                "Ils seront aussi retirés des zones.") != QMessageBox.Yes:
+        if QMessageBox.question(self, tr("Supprimer"), tr('Supprimer {0} canal(aux) ?\nIls seront aussi retirés des zones.').format(len(sel))) != QMessageBox.Yes:
             return
         for s in sel:
             self.cp.delete_channel(s)
@@ -406,10 +406,10 @@ class ContactsTab(BaseTab):
         super().__init__()
         root = QVBoxLayout(self)
         bar = QHBoxLayout()
-        self.filter = QLineEdit(placeholderText="Rechercher (nom ou ID)…")
+        self.filter = QLineEdit(placeholderText=tr("Rechercher (nom ou ID)…"))
         self.filter.textChanged.connect(self.refresh)
         bar.addWidget(self.filter, 1)
-        for text, fn in (("Ajouter", self.add), ("Supprimer", self.delete)):
+        for text, fn in ((tr("Ajouter"), self.add), (tr("Supprimer"), self.delete)):
             b = QPushButton(text)
             b.clicked.connect(fn)
             bar.addWidget(b)
@@ -417,15 +417,15 @@ class ContactsTab(BaseTab):
         bar.addWidget(self.count)
         root.addLayout(bar)
         self.table = QTableWidget(0, 3)
-        self.table.setHorizontalHeaderLabels(["Nom", "Type", "ID DMR"])
+        self.table.setHorizontalHeaderLabels([tr("Nom"), tr("Type"), "ID DMR"])
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
-        self.table.setItemDelegateForColumn(1, _ComboDelegate(CONTACT_TYPES, self.table))
+        self.table.setItemDelegateForColumn(1, _ComboDelegate([tr(t) for t in CONTACT_TYPES], self.table))
         self.table.itemChanged.connect(self.on_edit)
         root.addWidget(self.table, 1)
-        root.addWidget(QLabel("Double-cliquez sur une case pour la modifier. "
-                              "Type : Privé, Groupe ou Tous."))
+        root.addWidget(QLabel(tr("Double-cliquez sur une case pour la modifier. "
+                              "Type : Privé, Groupe ou Tous.")))
 
     def refresh(self):
         if not self.cp:
@@ -441,7 +441,7 @@ class ContactsTab(BaseTab):
             it = QTableWidgetItem(c.name)
             it.setData(Qt.UserRole, s)
             self.table.setItem(r, 0, it)
-            self.table.setItem(r, 1, QTableWidgetItem(CONTACT_TYPES[c.ctype]))
+            self.table.setItem(r, 1, QTableWidgetItem(tr(CONTACT_TYPES[c.ctype])))
             self.table.setItem(r, 2, QTableWidgetItem(str(c.dmr_id)))
         self.table.setUpdatesEnabled(True)
         self.table.blockSignals(False)
@@ -453,15 +453,16 @@ class ContactsTab(BaseTab):
         if c is None:
             return
         if slot == 0 and self.cp.LIMITS["contact0_fixed"] and item.column() != 0:
-            QMessageBox.information(self, "All Call", "Le contact « All Call » est fixe : "
-                                    "seul son nom peut être modifié.")
+            QMessageBox.information(self, tr("All Call"), tr("Le contact « All Call » est fixe : "
+                                    "seul son nom peut être modifié."))
             self.refresh()
             return
         if item.column() == 0:
             c.name = item.text()[:16]
         elif item.column() == 1:
-            if item.text() in CONTACT_TYPES:
-                c.ctype = CONTACT_TYPES.index(item.text())
+            types = [tr(t) for t in CONTACT_TYPES]
+            if item.text() in types:
+                c.ctype = types.index(item.text())
         elif item.column() == 2:
             try:
                 v = int(item.text().strip())
@@ -469,7 +470,7 @@ class ContactsTab(BaseTab):
                     raise ValueError
                 c.dmr_id = v
             except ValueError:
-                QMessageBox.warning(self, "ID invalide", "L'ID DMR doit être un nombre entre 1 et 16777215.")
+                QMessageBox.warning(self, tr("ID invalide"), tr("L'ID DMR doit être un nombre entre 1 et 16777215."))
                 self.table.blockSignals(True)
                 item.setText(str(c.dmr_id))
                 self.table.blockSignals(False)
@@ -479,9 +480,9 @@ class ContactsTab(BaseTab):
     def add(self):
         slot = self.cp.free_slot(self.cp.contacts, self.cp.LIMITS["contacts"])
         if slot is None:
-            QMessageBox.warning(self, "Mémoire pleine", "Tous les contacts sont utilisés.")
+            QMessageBox.warning(self, tr("Mémoire pleine"), tr("Tous les contacts sont utilisés."))
             return
-        self.cp.contacts[slot] = Contact(name="Nouveau TG", ctype=1, dmr_id=91)
+        self.cp.contacts[slot] = Contact(name=tr("Nouveau TG"), ctype=1, dmr_id=91)
         self.filter.clear()
         self.refresh()
         self.table.scrollToBottom()
@@ -491,13 +492,12 @@ class ContactsTab(BaseTab):
         rows = sorted({i.row() for i in self.table.selectedIndexes()})
         if not rows:
             return
-        if QMessageBox.question(self, "Supprimer", f"Supprimer {len(rows)} contact(s) ?\n"
-                                "Ils seront retirés des canaux et des groupes RX.") != QMessageBox.Yes:
+        if QMessageBox.question(self, tr("Supprimer"), tr('Supprimer {0} contact(s) ?\nIls seront retirés des canaux et des groupes RX.').format(len(rows))) != QMessageBox.Yes:
             return
         for r in rows:
             slot = self.table.item(r, 0).data(Qt.UserRole)
             if slot == 0 and self.cp.LIMITS["contact0_fixed"]:
-                QMessageBox.information(self, "All Call", "Le contact « All Call » ne peut pas être supprimé.")
+                QMessageBox.information(self, tr("All Call"), tr("Le contact « All Call » ne peut pas être supprimé."))
                 continue
             self.cp.delete_contact(slot)
         self.refresh()
@@ -533,7 +533,7 @@ class _MembersTab(BaseTab):
         self.list.currentRowChanged.connect(self.on_select)
         left.addWidget(self.list, 1)
         row = QHBoxLayout()
-        for text, fn in (("Ajouter", self.add), ("Supprimer", self.delete)):
+        for text, fn in ((tr("Ajouter"), self.add), (tr("Supprimer"), self.delete)):
             b = QPushButton(text)
             b.clicked.connect(fn)
             row.addWidget(b)
@@ -547,12 +547,12 @@ class _MembersTab(BaseTab):
         nf = QFormLayout()
         self.e_name = QLineEdit()
         self.e_name.editingFinished.connect(self.save_name)
-        nf.addRow("Nom", self.e_name)
+        nf.addRow(tr("Nom"), self.e_name)
         rv.addLayout(nf)
         lists = QHBoxLayout()
         av = QVBoxLayout()
-        av.addWidget(QLabel("Disponibles"))
-        self.avail_filter = QLineEdit(placeholderText="Filtrer…")
+        av.addWidget(QLabel(tr("Disponibles")))
+        self.avail_filter = QLineEdit(placeholderText=tr("Filtrer…"))
         self.avail_filter.textChanged.connect(self.fill_members)
         av.addWidget(self.avail_filter)
         self.avail = QListWidget()
@@ -562,8 +562,8 @@ class _MembersTab(BaseTab):
         lists.addLayout(av, 1)
         mid = QVBoxLayout()
         mid.addStretch()
-        for text, fn in (("Ajouter →", self.add_members), ("← Retirer", self.remove_members),
-                         ("Monter ↑", lambda: self.move(-1)), ("Descendre ↓", lambda: self.move(1))):
+        for text, fn in ((tr("Ajouter →"), self.add_members), (tr("← Retirer"), self.remove_members),
+                         (tr("Monter ↑"), lambda: self.move(-1)), (tr("Descendre ↓"), lambda: self.move(1))):
             b = QPushButton(text)
             b.clicked.connect(fn)
             mid.addWidget(b)
@@ -643,8 +643,8 @@ class _MembersTab(BaseTab):
                 it.setCheckState(Qt.Checked if obj.scan[k] else Qt.Unchecked)
             self.members.addItem(it)
         self.members.blockSignals(False)
-        extra = " — cochés = inclus dans le balayage" if self.SCAN else ""
-        self.members_label.setText(f"Membres ({len(ids)} / {self.MAX_MEMBERS}){extra}")
+        extra = tr(" — cochés = inclus dans le balayage") if self.SCAN else ""
+        self.members_label.setText(tr('Membres ({0} / {1}){2}').format(len(ids), self.MAX_MEMBERS, extra))
         q = self.avail_filter.text().strip().lower()
         self.avail.clear()
         used = set(ids)
@@ -676,7 +676,7 @@ class _MembersTab(BaseTab):
         new = [it.data(Qt.UserRole) for it in self.avail.selectedItems()]
         room = self.MAX_MEMBERS - len(ids)
         if len(new) > room:
-            QMessageBox.warning(self, "Limite atteinte", f"Maximum {self.MAX_MEMBERS} membres.")
+            QMessageBox.warning(self, tr("Limite atteinte"), tr('Maximum {0} membres.').format(self.MAX_MEMBERS))
             new = new[:max(room, 0)]
         self.set_member_ids(obj, ids + new)
         self.fill_members()
@@ -718,7 +718,7 @@ class _MembersTab(BaseTab):
     def add(self):
         slot = self.cp.free_slot(self.items(), self.MAX_ITEMS)
         if slot is None:
-            QMessageBox.warning(self, "Mémoire pleine", f"Maximum {self.MAX_ITEMS}.")
+            QMessageBox.warning(self, tr("Mémoire pleine"), tr('Maximum {0}.').format(self.MAX_ITEMS))
             return
         self.items()[slot] = self.new_item()
         self.current = slot
@@ -731,7 +731,7 @@ class _MembersTab(BaseTab):
         if self.current is None:
             return
         name = self.items()[self.current].name
-        if QMessageBox.question(self, "Supprimer", f"Supprimer « {name} » ?") != QMessageBox.Yes:
+        if QMessageBox.question(self, tr("Supprimer"), tr('Supprimer « {0} » ?').format(name)) != QMessageBox.Yes:
             return
         self.remove_item(self.current)
         self.current = None
@@ -740,7 +740,7 @@ class _MembersTab(BaseTab):
 
 
 class GroupsTab(_MembersTab):
-    TITLE = "Groupe RX (talkgroups écoutés)"
+    TITLE = tr("Groupe RX (talkgroups écoutés)")
     K_ITEMS = "groups"
     K_MEMBERS = "group_ids"
 
@@ -748,7 +748,7 @@ class GroupsTab(_MembersTab):
         return self.cp.groups
 
     def new_item(self):
-        return GroupList(name="Nouveau groupe")
+        return GroupList(name=tr("Nouveau groupe"))
 
     def member_ids(self, obj):
         return obj.contacts
@@ -764,7 +764,7 @@ class GroupsTab(_MembersTab):
 
 
 class ZonesTab(_MembersTab):
-    TITLE = "Zone"
+    TITLE = tr("Zone")
     K_ITEMS = "zones"
     K_MEMBERS = "zone_channels"
     K_SCAN = "zone_scan"
@@ -773,7 +773,7 @@ class ZonesTab(_MembersTab):
         return self.cp.zones
 
     def new_item(self):
-        return Zone(name="Nouvelle zone")
+        return Zone(name=tr("Nouvelle zone"))
 
     def member_ids(self, obj):
         return obj.channels
@@ -796,14 +796,14 @@ class SettingsTab(BaseTab):
     def __init__(self):
         super().__init__()
         root = QVBoxLayout(self)
-        box = QGroupBox("Identité DMR de la radio")
+        box = QGroupBox(tr("Identité DMR de la radio"))
         f = QFormLayout(box)
         self.e_id = QSpinBox(minimum=0, maximum=16_777_215)
         self.e_name = QLineEdit(maxLength=16)
         self.e_msg = QLineEdit(maxLength=32)
-        f.addRow("ID DMR de la radio", self.e_id)
-        f.addRow("Nom / indicatif", self.e_name)
-        self.msg_label = QLabel("Message de démarrage")
+        f.addRow(tr("ID DMR de la radio"), self.e_id)
+        f.addRow(tr("Nom / indicatif"), self.e_name)
+        self.msg_label = QLabel(tr("Message de démarrage"))
         f.addRow(self.msg_label, self.e_msg)
         root.addWidget(box)
         self.info = QLabel()
@@ -831,12 +831,12 @@ class SettingsTab(BaseTab):
         for w in (self.e_id, self.e_name, self.e_msg):
             w.setEnabled(ok)
         self.info.setText(
-            "L'ID DMR est celui attribué par RadioID.net (7 chiffres pour la France : 208xxxx). "
-            "Les autres réglages de la radio sont conservés tels quels."
+            tr("L'ID DMR est celui attribué par RadioID.net (7 chiffres pour la France : 208xxxx). "
+            "Les autres réglages de la radio sont conservés tels quels.")
             if ok else
-            "Lecture seule : ancien firmware Radtel." if self.ro else
-            "Réglages indisponibles : ce codeplug ne contient pas de réglages REFW valides. "
-            "Lisez la radio pour les obtenir.")
+            tr("Lecture seule : ancien firmware Radtel.") if self.ro else
+            tr("Réglages indisponibles : ce codeplug ne contient pas de réglages REFW valides. "
+            "Lisez la radio pour les obtenir."))
 
     def save(self):
         s = self.cp.settings
@@ -859,7 +859,7 @@ class KeysTab(BaseTab):
         self.info = QLabel()
         self.info.setWordWrap(True)
         root.addWidget(self.info)
-        self.box = QGroupBox("Fonction de chaque touche")
+        self.box = QGroupBox(tr("Fonction de chaque touche"))
         f = QFormLayout(self.box)
         self.combos = []
         for _, label in S.KEY_SLOTS:
@@ -871,7 +871,7 @@ class KeysTab(BaseTab):
             self.combos.append(cb)
         root.addWidget(self.box)
         row = QHBoxLayout()
-        b = QPushButton("Tout remettre à « Aucune fonction »")
+        b = QPushButton(tr("Tout remettre à « Aucune fonction »"))
         b.clicked.connect(self.reset_all)
         row.addWidget(b)
         row.addStretch()
@@ -884,16 +884,16 @@ class KeysTab(BaseTab):
         ok = self.cp.LIMITS.get("keys", False)
         self.box.setEnabled(ok)
         if not ok:
-            self.info.setText("Le réglage des touches n'est disponible qu'avec le firmware officiel "
-                              "Radtel (V3.18 ou plus récent).")
+            self.info.setText(tr("Le réglage des touches n'est disponible qu'avec le firmware officiel "
+                              "Radtel (V3.18 ou plus récent)."))
             return
-        self.info.setText("Choisissez l'action de chaque touche, puis écrivez dans la radio. "
-                          "« Appui long » sur les touches 0 à 9 = raccourcis du clavier.")
+        self.info.setText(tr("Choisissez l'action de chaque touche, puis écrivez dans la radio. "
+                          "« Appui long » sur les touches 0 à 9 = raccourcis du clavier."))
         with _Block(self.combos):
             for cb, val in zip(self.combos, self.cp.keys):
                 if val >= len(self.S.KEY_FUNCTIONS):
                     if cb.count() == len(self.S.KEY_FUNCTIONS):
-                        cb.addItem(f"Valeur inconnue ({val})")
+                        cb.addItem(tr('Valeur inconnue ({0})').format(val))
                     cb.setCurrentIndex(cb.count() - 1)
                 else:
                     cb.setCurrentIndex(val)
@@ -939,13 +939,13 @@ class StartupTab(BaseTab):
         # message d'accueil (texte, 32 caractères)
         for _, _, _, _, _, _, group in S.STARTUP_FIELDS:
             if group not in forms:
-                box = QGroupBox(group)
+                box = QGroupBox(tr(group))
                 forms[group] = QFormLayout(box)
-                (left if group in ("Allumage", "Au démarrage") else right).addWidget(box)
+                (left if group in (N_("Allumage"), N_("Au démarrage")) else right).addWidget(box)
                 self.boxes.append(box)
         self.e_msg = QLineEdit(maxLength=32)
         self.e_msg.editingFinished.connect(self.save_msg)
-        forms["Allumage"].addRow("Message d'accueil", self.e_msg)
+        forms[N_("Allumage")].addRow(tr("Message d'accueil"), self.e_msg)
         for key, _, _, _, choices, label, group in S.STARTUP_FIELDS:
             if isinstance(choices, tuple):
                 w = QSpinBox(minimum=choices[0], maximum=choices[1])
@@ -968,11 +968,11 @@ class StartupTab(BaseTab):
         for b in self.boxes:
             b.setEnabled(ok)
         if not ok:
-            self.info.setText("Ces réglages ne sont disponibles qu'avec le firmware officiel Radtel "
-                              "(V3.18 ou plus récent).")
+            self.info.setText(tr("Ces réglages ne sont disponibles qu'avec le firmware officiel Radtel "
+                              "(V3.18 ou plus récent)."))
             return
-        self.info.setText("Réglages appliqués à l'allumage du poste et à l'affichage. "
-                          "Écrivez dans la radio pour les envoyer.")
+        self.info.setText(tr("Réglages appliqués à l'allumage du poste et à l'affichage. "
+                          "Écrivez dans la radio pour les envoyer."))
         widgets = list(self.widgets.values()) + [self.e_msg]
         with _Block(widgets):
             self.e_msg.setText(self.cp.settings.startup_message)
@@ -983,12 +983,12 @@ class StartupTab(BaseTab):
                     w.clear()
                     for i in range(self.S.ZN_MAX):
                         z = self.cp.zones.get(i)
-                        w.addItem(f"{i + 1} — {z.name}" if z else f"{i + 1} — (zone vide)")
+                        w.addItem(f"{i + 1} — {z.name}" if z else tr('{0} — (zone vide)').format(i + 1))
                 if isinstance(w, QSpinBox):
                     w.setValue(max(w.minimum(), min(val, w.maximum())))
                 else:
                     if val >= w.count():
-                        w.addItem(f"Valeur inconnue ({val})")
+                        w.addItem(tr('Valeur inconnue ({0})').format(val))
                         w.setCurrentIndex(w.count() - 1)
                     else:
                         w.setCurrentIndex(val)
@@ -1031,30 +1031,30 @@ class FreqLimitsTab(BaseTab):
         self.info = QLabel()
         self.info.setWordWrap(True)
         v.addWidget(self.info)
-        self.box = QGroupBox("Plages (bornes incluses, en MHz entiers)")
+        self.box = QGroupBox(tr("Plages (bornes incluses, en MHz entiers)"))
         g = QFormLayout(self.box)
         self.rows = []
         for i in range(S.LIMIT_N):
             t = QComboBox()
             t.addItems(S.LIMIT_TYPES)
-            a = QSpinBox(minimum=0, maximum=65535, suffix=" MHz")
-            b = QSpinBox(minimum=0, maximum=65535, suffix=" MHz")
+            a = QSpinBox(minimum=0, maximum=65535, suffix=tr(" MHz"))
+            b = QSpinBox(minimum=0, maximum=65535, suffix=tr(" MHz"))
             for w in (a, b):
                 w.valueChanged.connect(self.save)
             t.currentIndexChanged.connect(self.save)
             h = QHBoxLayout()
             h.addWidget(t, 2)
-            h.addWidget(QLabel("de"))
+            h.addWidget(QLabel(tr("de")))
             h.addWidget(a, 1)
-            h.addWidget(QLabel("à"))
+            h.addWidget(QLabel(tr("à")))
             h.addWidget(b, 1)
-            g.addRow(f"Plage {i + 1}", h)
+            g.addRow(tr('Plage {0}').format(i + 1), h)
             self.rows.append((t, a, b))
         v.addWidget(self.box)
         bar = QHBoxLayout()
-        self.b_ham = QPushButton("Émission limitée aux bandes radioamateur (144-146 et 430-440 MHz)")
+        self.b_ham = QPushButton(tr("Émission limitée aux bandes radioamateur (144-146 et 430-440 MHz)"))
         self.b_ham.clicked.connect(lambda: self.apply([list(x) for x in S.HAM_PRESET]))
-        self.b_none = QPushButton("Aucune limite (réglage d'usine)")
+        self.b_none = QPushButton(tr("Aucune limite (réglage d'usine)"))
         self.b_none.clicked.connect(lambda: self.apply([list(S.LIMIT_UNUSED)] * S.LIMIT_N))
         bar.addWidget(self.b_ham)
         bar.addWidget(self.b_none)
@@ -1065,7 +1065,7 @@ class FreqLimitsTab(BaseTab):
         self.check.setTextFormat(Qt.RichText)
         v.addWidget(self.check)
         help_ = QLabel(
-            "<b>Comment ça marche</b> (analyse du firmware V3.25) :<br>"
+            tr("<b>Comment ça marche</b> (analyse du firmware V3.25) :<br>"
             "• <b>Émission interdite</b> : le poste refuse d'émettre dans la plage et affiche "
             "« Prohibit TX ». Les bornes sont incluses : « 18 à 144 » interdit aussi 144,000 MHz.<br>"
             "• <b>Réception seulement dans cette plage</b> : si au moins une plage de ce type existe, "
@@ -1073,7 +1073,7 @@ class FreqLimitsTab(BaseTab):
             "• Quels que soient ces réglages, le poste n'émet jamais de 108 à 136 MHz (bande aviation) "
             "et ne reçoit que de 18 à 620 et de 840 à 1000 MHz.<br>"
             "• Écrivez dans la radio pour appliquer les limites. Pour les retirer, choisissez "
-            "« Aucune limite » puis écrivez à nouveau.")
+            "« Aucune limite » puis écrivez à nouveau."))
         help_.setWordWrap(True)
         help_.setTextFormat(Qt.RichText)
         v.addWidget(help_)
@@ -1087,20 +1087,20 @@ class FreqLimitsTab(BaseTab):
         for w in (self.box, self.b_ham, self.b_none):
             w.setEnabled(ok and not self.ro)
         if not ok:
-            self.info.setText("Les limites de fréquences ne sont disponibles qu'avec le firmware "
-                              "officiel Radtel (V3.18 ou plus récent).")
+            self.info.setText(tr("Les limites de fréquences ne sont disponibles qu'avec le firmware "
+                              "officiel Radtel (V3.18 ou plus récent)."))
             self.check.clear()
             return
-        self.info.setText("Le firmware officiel peut interdire l'émission sur certaines plages. "
+        self.info.setText(tr("Le firmware officiel peut interdire l'émission sur certaines plages. "
                           "Par défaut, les 4 plages sont inactives : le poste peut alors émettre de "
-                          "18 à 1000 MHz (sauf 108-136 MHz).")
+                          "18 à 1000 MHz (sauf 108-136 MHz)."))
         ws = [w for row in self.rows for w in row]
         with _Block(ws):
             for (t, a, b), (lt, la, lb) in zip(self.rows, self.cp.freq_limits):
                 while t.count() > len(self.S.LIMIT_TYPES):
                     t.removeItem(t.count() - 1)
                 if lt >= len(self.S.LIMIT_TYPES):
-                    t.addItem(f"Valeur inconnue ({lt})")
+                    t.addItem(tr('Valeur inconnue ({0})').format(lt))
                     t.setCurrentIndex(t.count() - 1)
                 else:
                     t.setCurrentIndex(lt)
@@ -1128,22 +1128,21 @@ class FreqLimitsTab(BaseTab):
     def update_check(self):
         S = self.S
         lim = self.cp.freq_limits
-        pb = [f"Plage {i + 1} : début après la fin, ou hors de {S.LIMIT_MHZ[0]}-{S.LIMIT_MHZ[1]} MHz."
+        pb = [tr('Plage {0} : début après la fin, ou hors de {1}-{2} MHz.').format(i + 1, S.LIMIT_MHZ[0], S.LIMIT_MHZ[1])
               for i, (t, a, b) in enumerate(lim)
               if t in (1, 2) and not (S.LIMIT_MHZ[0] <= a <= b <= S.LIMIT_MHZ[1])]
-        blocked = [f"{slot + 1} « {ch.name} » ({fmt_mhz(ch.tx)} MHz)"
+        blocked = [tr('{0} « {1} » ({2} MHz)').format(slot + 1, ch.name, fmt_mhz(ch.tx))
                    for slot, ch in sorted(self.cp.channels.items())
                    if ch.tx and not S.tx_allowed(lim, ch.tx)]
         html = []
         if pb:
-            html.append("<span style='color:#c0392b'><b>À corriger :</b> " + " ".join(pb) + "</span>")
+            html.append(tr("<span style='color:#c0392b'><b>À corriger :</b> ") + " ".join(pb) + "</span>")
         if blocked:
-            more = f" … et {len(blocked) - 15} autres" if len(blocked) > 15 else ""
-            html.append(f"<b>{len(blocked)} canal(aux) ne pourront pas émettre</b> avec ces "
-                        f"limites : " + ", ".join(blocked[:15]) + more + ".")
+            more = tr(' … et {0} autres').format(len(blocked) - 15) if len(blocked) > 15 else ""
+            html.append(tr('<b>{0} canal(aux) ne pourront pas émettre</b> avec ces limites : ').format(len(blocked)) + ", ".join(blocked[:15]) + more + ".")
         elif not pb:
-            html.append("<span style='color:#27ae60'>Tous les canaux du codeplug pourront émettre "
-                        "avec ces limites.</span>")
+            html.append(tr("<span style='color:#27ae60'>Tous les canaux du codeplug pourront émettre "
+                        "avec ces limites.</span>"))
         self.check.setText("<br>".join(html))
 
 
@@ -1170,8 +1169,8 @@ class RadioMenuTab(BaseTab):
         self.widgets = {}
         self.boxes = []
         forms = {}
-        for menu in ("Réglages", "Analogique", "Numérique"):
-            box = QGroupBox(f"Menu {menu}")
+        for menu in (N_("Réglages"), N_("Analogique"), N_("Numérique")):          # clés = menus du poste
+            box = QGroupBox(tr('Menu {0}').format(tr(menu)))
             forms[menu] = QFormLayout(box)
             col = QVBoxLayout()
             col.addWidget(box)
@@ -1181,12 +1180,12 @@ class RadioMenuTab(BaseTab):
         for menu, num, label, zone, off, choices in self.fields:
             w = QComboBox()
             w.setMaxVisibleItems(20)
-            w.addItems(choices)
-            w.setToolTip(f"Menu {menu}, entrée n°{num} — octet {off} des réglages"
-                         f"{'' if zone == 'cfg' else ' n°2'}")
+            w.addItems([tr(c) for c in choices])        # libellés du poste traduits (indices inchangés)
+            w.setToolTip(tr('Menu {0}, entrée n°{1} — octet {2} des réglages{3}').format(tr(menu), num, off, '' if zone == 'cfg' else ' n°2')
+                         + ("\n" + tr("Libellé du poste : {0}").format(label) if tr(label) != label else ""))
             w.currentIndexChanged.connect(self.save)
             self.widgets[(zone, off)] = w
-            forms[menu].addRow(f"{num:02d}  {label}", w)
+            forms[menu].addRow(f"{num:02d}  {tr(label)}", w)
 
     def refresh(self):
         if not self.cp:
@@ -1195,13 +1194,13 @@ class RadioMenuTab(BaseTab):
         for b in self.boxes:
             b.setEnabled(ok and not self.ro)
         if not ok:
-            self.info.setText("Ces réglages ne sont disponibles qu'avec le firmware officiel Radtel "
-                              "(V3.18 ou plus récent) ou le firmware F4JCF.")
+            self.info.setText(tr("Ces réglages ne sont disponibles qu'avec le firmware officiel Radtel "
+                              "(V3.18 ou plus récent) ou le firmware F4JCF."))
             return
         self.info.setText(
-            "Les mêmes réglages que dans les menus du poste (numéros des entrées du menu). Les "
+            tr("Les mêmes réglages que dans les menus du poste (numéros des entrées du menu). Les "
             "réglages d'allumage, d'affichage, des sons et du contraste sont dans l'onglet « Menu "
-            "démarrage ». Écrivez dans la radio pour les envoyer.")
+            "démarrage ». Écrivez dans la radio pour les envoyer."))
         with _Block(list(self.widgets.values())):
             for key, w in self.widgets.items():
                 val = self.cp.radio.get(key, 0)
@@ -1209,7 +1208,7 @@ class RadioMenuTab(BaseTab):
                 while w.count() > n:
                     w.removeItem(n)
                 if val >= n:
-                    w.addItem(f"Valeur inconnue ({val})")
+                    w.addItem(tr('Valeur inconnue ({0})').format(val))
                     w.setCurrentIndex(n)
                 else:
                     w.setCurrentIndex(val)
@@ -1242,7 +1241,7 @@ class DtmfTab(BaseTab):
         self.info.setWordWrap(True)
         v.addWidget(self.info)
         self.table = QTableWidget(DTMF_N, 3)
-        self.table.setHorizontalHeaderLabels(["Fiche", "Code (0-9, A-D, *, #)", "Remarque"])
+        self.table.setHorizontalHeaderLabels([tr("Fiche"), tr("Code (0-9, A-D, *, #)"), tr("Remarque")])
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
         self.table.setColumnWidth(0, 260)
@@ -1253,7 +1252,7 @@ class DtmfTab(BaseTab):
         self.table.itemChanged.connect(self.edited)
         v.addWidget(self.table, 1)
         row = QHBoxLayout()
-        b = QPushButton("Effacer le code sélectionné")
+        b = QPushButton(tr("Effacer le code sélectionné"))
         b.clicked.connect(self.clear_selected)
         row.addWidget(b)
         row.addStretch()
@@ -1265,17 +1264,17 @@ class DtmfTab(BaseTab):
         ok = self.cp.LIMITS.get("dtmf", False)
         self.table.setEnabled(ok and not self.ro)
         if not ok:
-            self.info.setText("La liste DTMF n'est disponible qu'avec le firmware officiel Radtel "
-                              "(V3.18 ou plus récent) ou le firmware F4JCF.")
+            self.info.setText(tr("La liste DTMF n'est disponible qu'avec le firmware officiel Radtel "
+                              "(V3.18 ou plus récent) ou le firmware F4JCF."))
             return
         self.info.setText(
-            "<b>DTMF-01 à DTMF-16</b> : codes envoyés au début ou à la fin de l'émission selon le "
+            tr("<b>DTMF-01 à DTMF-16</b> : codes envoyés au début ou à la fin de l'émission selon le "
             "réglage <i>Mode DTMF</i>, le code étant choisi par <i>Choix DTMF</i> (onglet Réglages "
             "radio, menu Analogique 14 et 15) ou par la touche « Choix DTMF ». 15 caractères au plus.<br>"
             "<b>Codes de commande</b> : reconnus en réception seulement si <i>Commande DTMF</i> est "
             "en marche (menu Analogique 19). Le code « Blocage » ou « Mise hors service » reçu "
             "<b>bloque le poste</b> jusqu'à la réception du code « Réveil » : laissez-les vides si "
-            "vous ne vous en servez pas, et ne les communiquez pas.")
+            "vous ne vous en servez pas, et ne les communiquez pas."))
         self.info.setTextFormat(Qt.RichText)
         self.table.blockSignals(True)
         cur = self.cp.radio.get(("cfg", 516))
@@ -1284,7 +1283,7 @@ class DtmfTab(BaseTab):
             self.table.setItem(i, 1, it)
             note = ""
             if i < 16 and cur == i:
-                note = "code choisi actuellement (Choix DTMF)"
+                note = tr("code choisi actuellement (Choix DTMF)")
             self.table.item(i, 2).setText(note)
         self.table.blockSignals(False)
 
@@ -1296,7 +1295,7 @@ class DtmfTab(BaseTab):
         try:
             code = dtmf_clean(it.text())
         except ValueError as e:
-            QMessageBox.warning(self, "Code DTMF", f"{self.names[i]} : {e}.")
+            QMessageBox.warning(self, tr("Code DTMF"), f"{self.names[i]} : {e}.")
             self.table.blockSignals(True)
             it.setText(self.cp.dtmf[i])
             self.table.blockSignals(False)

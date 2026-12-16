@@ -1,6 +1,8 @@
 """Fenêtre principale de RT4D Programmer."""
 
 from __future__ import annotations
+from . import i18n
+from .i18n import N_, tr
 
 import datetime
 import os
@@ -10,7 +12,7 @@ import traceback
 from PySide6.QtCore import (QAbstractTableModel, QModelIndex, QObject, QSettings, Qt, QThread,
                             QTimer, QUrl, Signal)
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtGui import QAction, QColor, QFont, QIcon, QKeySequence, QPainter
+from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QIcon, QKeySequence, QPainter
 from PySide6.QtWidgets import (QApplication, QCheckBox, QMenuBar, QProgressDialog, QComboBox, QDialog, QDialogButtonBox,
                                QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
                                QListWidget, QListWidgetItem, QAbstractItemView, QSplitter,
@@ -28,7 +30,7 @@ from .gui_tabs import (ChannelsTab, ContactsTab, DtmfTab, FreqLimitsTab, GroupsT
                        ZonesTab)
 from .protocol import Cancelled, RadioError
 
-HELP = """
+HELP = tr("""
 <h3>RT4D Programmer — mode d'emploi rapide</h3>
 <p><b>Ce logiciel programme le Radtel RT-4D</b> avec le <b>firmware officiel Radtel
 V3.18 ou plus récent</b> (testé avec les V3.22 et V3.25) ou avec le firmware communautaire
@@ -110,7 +112,7 @@ codeplug ouvert et les réglages sont envoyés une fois par jour et après chaqu
 sauvegarde. Seuls les nouveaux fichiers partent ; rien n'est effacé sur le serveur.</p>
 <h4>Linux</h4>
 <p>Si le port est refusé : <code>sudo usermod -aG dialout $USER</code>, puis fermez et rouvrez la session.</p>
-"""
+""")
 
 
 # ───────────────────────────── tâches en arrière-plan ─────────────────────────────
@@ -133,7 +135,7 @@ class Worker(QObject):
         except (RadioError, Cancelled) as e:
             self.done.emit(False, str(e))
         except Exception as e:
-            self.done.emit(False, f"Erreur inattendue : {e}\n\n{traceback.format_exc()}")
+            self.done.emit(False, tr('Erreur inattendue : {0}\n\n{1}').format(e, traceback.format_exc()))
 
 
 class TaskDialog(QDialog):
@@ -145,7 +147,7 @@ class TaskDialog(QDialog):
         self.setMinimumWidth(520)
         self.setWindowFlag(Qt.WindowCloseButtonHint, False)
         v = QVBoxLayout(self)
-        self.label = QLabel("Démarrage…")
+        self.label = QLabel(tr("Démarrage…"))
         self.label.setWordWrap(True)
         v.addWidget(self.label)
         self.bar = QProgressBar()
@@ -153,7 +155,7 @@ class TaskDialog(QDialog):
         self.logbox = QPlainTextEdit(readOnly=True)
         self.logbox.setMaximumHeight(140)
         v.addWidget(self.logbox)
-        self.btn = QPushButton("Annuler" if cancellable else "Patientez…")
+        self.btn = QPushButton(tr("Annuler") if cancellable else tr("Patientez…"))
         self.btn.setEnabled(cancellable)
         self.btn.clicked.connect(self.on_btn)
         v.addWidget(self.btn, alignment=Qt.AlignRight)
@@ -188,7 +190,7 @@ class TaskDialog(QDialog):
     def on_btn(self):
         self.worker.cancelled = True
         self.btn.setEnabled(False)
-        self.btn.setText("Annulation…")
+        self.btn.setText(tr("Annulation…"))
 
     def reject(self):          # touche Échap
         if not self.finished_:
@@ -210,24 +212,24 @@ class TaskDialog(QDialog):
 class WriteDialog(QDialog):
     def __init__(self, parent, cp: Codeplug, backup_dir: str):
         super().__init__(parent)
-        self.setWindowTitle("Écrire dans la radio")
+        self.setWindowTitle(tr("Écrire dans la radio"))
         v = QVBoxLayout(self)
         self.checks = {}
         if getattr(cp, "kind", "refw") in ("stock", "legacy"):
-            lab = QLabel("Firmware officiel Radtel : comme le logiciel officiel, tout le codeplug "
+            lab = QLabel(tr("Firmware officiel Radtel : comme le logiciel officiel, tout le codeplug "
                          "est écrit (réglages, canaux, zones, contacts, groupes RX…). Les parties "
-                         "non gérées ici sont réécrites telles qu'elles ont été lues.")
+                         "non gérées ici sont réécrites telles qu'elles ont été lues."))
             lab.setWordWrap(True)
             v.addWidget(lab)
         else:
-            v.addWidget(QLabel("Parties à écrire dans la radio :"))
+            v.addWidget(QLabel(tr("Parties à écrire dans la radio :")))
         for s in (L.EDITABLE_SECTIONS if getattr(cp, "kind", "refw") == "refw" else []):
             cb = QCheckBox(L.SECTION_LABELS[s])
             cb.setChecked(True)
             if s == "settings" and not (cp.has_settings and cp.is_refw):
                 cb.setChecked(False)
                 cb.setEnabled(False)
-                cb.setText(cb.text() + " (indisponible : pas de réglages REFW dans ce codeplug)")
+                cb.setText(cb.text() + tr(" (indisponible : pas de réglages REFW dans ce codeplug)"))
             self.checks[s] = cb
             v.addWidget(cb)
         f = QFormLayout()
@@ -237,20 +239,20 @@ class WriteDialog(QDialog):
         b.clicked.connect(self.pick)
         row.addWidget(self.dir, 1)
         row.addWidget(b)
-        f.addRow("Sauvegarde automatique dans", row)
+        f.addRow(tr("Sauvegarde automatique dans"), row)
         v.addLayout(f)
-        info = QLabel("Avant d'écrire, le logiciel relit la radio et enregistre son contenu "
-                      "actuel (fichier .4rdmf) : vous pourrez toujours revenir en arrière.")
+        info = QLabel(tr("Avant d'écrire, le logiciel relit la radio et enregistre son contenu "
+                      "actuel (fichier .4rdmf) : vous pourrez toujours revenir en arrière."))
         info.setWordWrap(True)
         v.addWidget(info)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        bb.button(QDialogButtonBox.Ok).setText("Écrire")
+        bb.button(QDialogButtonBox.Ok).setText(tr("Écrire"))
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
         v.addWidget(bb)
 
     def pick(self):
-        d = QFileDialog.getExistingDirectory(self, "Dossier de sauvegarde", self.dir.text())
+        d = QFileDialog.getExistingDirectory(self, tr("Dossier de sauvegarde"), self.dir.text())
         if d:
             self.dir.setText(d)
 
@@ -267,7 +269,7 @@ class FirmwareDialog(QDialog):
         super().__init__(parent)
         from . import fw_library as FL
         self.FL = FL
-        self.setWindowTitle("Flasher un firmware (mise à jour / retour arrière)")
+        self.setWindowTitle(tr("Flasher un firmware (mise à jour / retour arrière)"))
         self.resize(720, 640)
         self.info = None
         self.last_dir = last_dir
@@ -276,12 +278,12 @@ class FirmwareDialog(QDialog):
         self.lib_dir = settings.value("fw_library", FL.default_dir(backup_dir))
         v = QVBoxLayout(self)
         warn = QLabel(
-            "<b>Attention : cette opération remplace le firmware de la radio.</b> "
+            tr("<b>Attention : cette opération remplace le firmware de la radio.</b> "
             "Faites d'abord une sauvegarde complète (menu Radio).<br>"
             "<b>Procédure :</b> 1. éteignez la radio, câble USB branché ; 2. <b>maintenez le PTT</b> "
             "et rallumez-la : l'écran reste éteint (mode bootloader) ; 3. cliquez sur « Flasher » "
             "et ne débranchez rien avant la fin ; 4. éteignez puis rallumez la radio normalement.<br>"
-            "Seul le firmware principal (MCU) est flashé, pas celui de la puce DMR.")
+            "Seul le firmware principal (MCU) est flashé, pas celui de la puce DMR."))
         warn.setWordWrap(True)
         warn.setTextFormat(Qt.RichText)
         v.addWidget(warn)
@@ -292,19 +294,19 @@ class FirmwareDialog(QDialog):
         i = self.port.findData(port)
         if i >= 0:
             self.port.setCurrentIndex(i)
-        f.addRow("Port", self.port)
+        f.addRow(tr("Port"), self.port)
         v.addLayout(f)
-        v.addWidget(QLabel("<b>Bibliothèque de firmwares</b> (dossier de votre ordinateur) :"))
+        v.addWidget(QLabel(tr("<b>Bibliothèque de firmwares</b> (dossier de votre ordinateur) :")))
         self.lib = QListWidget()
         self.lib.currentItemChanged.connect(lambda cur, _old: cur and self.load(cur.data(Qt.UserRole)))
         v.addWidget(self.lib, 1)
         row = QHBoxLayout()
         for text, fn, tip in (
-                ("Ajouter un firmware…", self.add_file,
-                 "Copie un .bin, le zip ou le .exe officiel Radtel dans la bibliothèque"),
-                ("Flasher un autre fichier…", self.pick, "Choisir un fichier sans l'ajouter"),
-                ("Ouvrir le dossier", self.open_dir, self.lib_dir),
-                ("Site Radtel…", lambda: QDesktopServices.openUrl(QUrl(FW.RADTEL_DOWNLOAD_PAGE)),
+                (tr("Ajouter un firmware…"), self.add_file,
+                 tr("Copie un .bin, le zip ou le .exe officiel Radtel dans la bibliothèque")),
+                (tr("Flasher un autre fichier…"), self.pick, tr("Choisir un fichier sans l'ajouter")),
+                (tr("Ouvrir le dossier"), self.open_dir, self.lib_dir),
+                (tr("Site Radtel…"), lambda: QDesktopServices.openUrl(QUrl(FW.RADTEL_DOWNLOAD_PAGE)),
                  FW.RADTEL_DOWNLOAD_PAGE)):
             b = QPushButton(text)
             b.setToolTip(tip)
@@ -320,12 +322,12 @@ class FirmwareDialog(QDialog):
         self.context.setWordWrap(True)
         self.context.setTextFormat(Qt.RichText)
         v.addWidget(self.context)
-        self.confirm = QCheckBox("J'ai fait une sauvegarde et je comprends le risque.")
+        self.confirm = QCheckBox(tr("J'ai fait une sauvegarde et je comprends le risque."))
         self.confirm.toggled.connect(self.update_ok)
         v.addWidget(self.confirm)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         self.okbtn = bb.button(QDialogButtonBox.Ok)
-        self.okbtn.setText("Flasher")
+        self.okbtn.setText(tr("Flasher"))
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
         v.addWidget(bb)
@@ -345,14 +347,14 @@ class FirmwareDialog(QDialog):
                 inf = self.FL.inspect(p)
                 text = f"{inf.label}   —   {os.path.basename(p)}"
             except Exception as e:
-                text = f"{os.path.basename(p)}   —   illisible : {e}"
+                text = tr('{0}   —   illisible : {1}').format(os.path.basename(p), e)
             it = QListWidgetItem(text)
             it.setData(Qt.UserRole, p)
             self.lib.addItem(it)
             if select and os.path.abspath(p) == os.path.abspath(select):
                 self.lib.setCurrentItem(it)
         if not self.lib.count():
-            it = QListWidgetItem("(vide : cliquez sur « Ajouter un firmware… »)")
+            it = QListWidgetItem(tr("(vide : cliquez sur « Ajouter un firmware… »)"))
             it.setFlags(Qt.NoItemFlags)
             self.lib.addItem(it)
         elif self.lib.currentItem() is None:
@@ -366,17 +368,16 @@ class FirmwareDialog(QDialog):
         lines = []
         bk = self.FL.last_full_backup(self.backup_dir)
         if not bk:
-            lines.append("<span style='color:#c0392b'>Aucune sauvegarde complète de la flash dans le "
+            lines.append(tr("<span style='color:#c0392b'>Aucune sauvegarde complète de la flash dans le "
                          "dossier des sauvegardes : faites-en une avant de flasher "
-                         "(Radio → Sauvegarde complète).</span>")
+                         "(Radio → Sauvegarde complète).</span>"))
         else:
             p, age = bk
             col = "#27ae60" if age <= 7 else "#b9770e"
-            lines.append(f"<span style='color:{col}'>Dernière sauvegarde complète : "
-                         f"{os.path.basename(p)} (il y a {age:.0f} jour(s)).</span>")
+            lines.append(tr("<span style='color:{0}'>Dernière sauvegarde complète : {1} (il y a {2:.0f} jour(s)).</span>").format(col, os.path.basename(p), age))
         last = self.settings.value("fw_last_flashed", "")
         if last:
-            lines.append(f"Dernier firmware flashé depuis cet ordinateur : {last}")
+            lines.append(tr('Dernier firmware flashé depuis cet ordinateur : {0}').format(last))
         self.context.setText("<br>".join(lines))
 
     def add_file(self):
@@ -387,14 +388,14 @@ class FirmwareDialog(QDialog):
             self.FL.inspect(path)
             dest = self.FL.add_to_library(path, self.lib_dir)
         except Exception as e:
-            QMessageBox.warning(self, "Bibliothèque de firmwares", str(e))
+            QMessageBox.warning(self, tr("Bibliothèque de firmwares"), str(e))
             return
         self.fill_library(select=dest)
 
     def _ask_file(self) -> str:
         path, _ = QFileDialog.getOpenFileName(
-            self, "Firmware RT-4D", self.last_dir,
-            "Firmware RT-4D (*.zip *.exe *.bin *.rar);;Tous les fichiers (*)")
+            self, tr("Firmware RT-4D"), self.last_dir,
+            tr("Firmware RT-4D (*.zip *.exe *.bin *.rar);;Tous les fichiers (*)"))
         if path:
             self.last_dir = os.path.dirname(path)
         return path
@@ -414,17 +415,15 @@ class FirmwareDialog(QDialog):
             self.info = inf = self.FL.inspect(path)
         except Exception as e:
             self.info = None
-            self.status.setText(f"<span style='color:#c0392b'>{os.path.basename(path)} : {e}</span>")
+            self.status.setText(tr("<span style='color:#c0392b'>{0} : {1}</span>").format(os.path.basename(path), e))
             self.update_ok()
             return
         col = "#c0392b" if inf.blocking else "#27ae60"
-        txt = (f"<span style='color:{col}'><b>{inf.label}</b></span> — {inf.fw.used_bytes // 1024} Ko "
-               f"de code<br>{inf.details}<br>Fichier : {os.path.basename(path)}<br>"
-               f"SHA-256 : <code>{inf.sha256}</code>")
+        txt = (tr("<span style='color:{0}'><b>{1}</b></span> — {2} Ko de code<br>{3}<br>Fichier : {4}<br>SHA-256 : <code>{5}</code>").format(col, inf.label, inf.fw.used_bytes // 1024, inf.details, os.path.basename(path), inf.sha256))
         for w in inf.warnings:
-            txt += f"<br><span style='color:#b9770e'>{w}</span>"
+            txt += tr("<br><span style='color:#b9770e'>{0}</span>").format(w)
         if inf.blocking:
-            txt += f"<br><span style='color:#c0392b'><b>Flash refusé :</b> {inf.blocking}</span>"
+            txt += tr("<br><span style='color:#c0392b'><b>Flash refusé :</b> {0}</span>").format(inf.blocking)
         self.status.setText(txt)
         self.update_ok()
 
@@ -435,24 +434,24 @@ class FirmwareDialog(QDialog):
 class RestoreDialog(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
-        self.setWindowTitle("Restaurer une sauvegarde complète")
+        self.setWindowTitle(tr("Restaurer une sauvegarde complète"))
         v = QVBoxLayout(self)
-        lab = QLabel("La sauvegarde de 4 Mo va être réécrite dans la radio (allumée normalement) : "
-                     "codeplug, réglages, journal, logo, polices, voix…")
+        lab = QLabel(tr("La sauvegarde de 4 Mo va être réécrite dans la radio (allumée normalement) : "
+                     "codeplug, réglages, journal, logo, polices, voix…"))
         lab.setWordWrap(True)
         v.addWidget(lab)
-        self.calib = QCheckBox("Restaurer aussi la CALIBRATION (déconseillé, sauf si elle est "
-                               "corrompue et que la sauvegarde vient de CETTE radio)")
+        self.calib = QCheckBox(tr("Restaurer aussi la CALIBRATION (déconseillé, sauf si elle est "
+                               "corrompue et que la sauvegarde vient de CETTE radio)"))
         v.addWidget(self.calib)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        bb.button(QDialogButtonBox.Ok).setText("Restaurer")
+        bb.button(QDialogButtonBox.Ok).setText(tr("Restaurer"))
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
         v.addWidget(bb)
 
 
 class EntriesModel(QAbstractTableModel):
-    HEAD = ["ID DMR", "Indicatif", "Nom", "Ville", "Région", "Pays"]
+    HEAD = ["ID DMR", tr("Indicatif"), tr("Nom"), tr("Ville"), tr("Région"), tr("Pays")]
 
     def __init__(self):
         super().__init__()
@@ -485,9 +484,9 @@ class AddressBookTab(QWidget):
     """Onglet « Carnet adresse DMR » : base RadioID.net gardée sur le PC, choix des pays, envoi."""
 
     PRESETS = {
-        "France seulement": {"France"},
-        "France et pays voisins": {"France", "Italy", "Monaco", "Switzerland", "Belgium",
-                                   "Spain", "Germany", "Luxembourg", "Andorra"},
+        N_("France seulement"): {"France"},
+        N_("France et pays voisins"): {"France", "Italy", "Monaco", "Switzerland", "Belgium",
+                                       "Spain", "Germany", "Luxembourg", "Andorra"},
     }
 
     def __init__(self, main):
@@ -496,20 +495,20 @@ class AddressBookTab(QWidget):
         self.entries: list = []
         self.payload = b""
         v = QVBoxLayout(self)
-        intro = QLabel("La radio affiche l'indicatif et le nom de la station qui vous appelle en DMR, "
+        intro = QLabel(tr("La radio affiche l'indicatif et le nom de la station qui vous appelle en DMR, "
                        "grâce à la base mondiale des identifiants (RadioID.net). Mettez la liste à jour, "
-                       "cochez les pays voulus puis envoyez-la à la radio.")
+                       "cochez les pays voulus puis envoyez-la à la radio."))
         intro.setWordWrap(True)
         v.addWidget(intro)
         row = QHBoxLayout()
-        b = QPushButton("⟳  Mettre à jour la liste (RadioID.net)")
+        b = QPushButton(tr("⟳  Mettre à jour la liste (RadioID.net)"))
         b.clicked.connect(self.download)
         row.addWidget(b)
-        b = QPushButton("Ouvrir un CSV…")
+        b = QPushButton(tr("Ouvrir un CSV…"))
         b.clicked.connect(self.open_csv)
         row.addWidget(b)
         row.addStretch()
-        self.btn_send = QPushButton("Envoyer à la radio")
+        self.btn_send = QPushButton(tr("Envoyer à la radio"))
         self.btn_send.setStyleSheet("font-weight: bold;")
         self.btn_send.clicked.connect(self.send)
         row.addWidget(self.btn_send)
@@ -520,14 +519,14 @@ class AddressBookTab(QWidget):
         left = QWidget()
         lv = QVBoxLayout(left)
         lv.setContentsMargins(0, 0, 0, 0)
-        lv.addWidget(QLabel("Pays à inclure :"))
+        lv.addWidget(QLabel(tr("Pays à inclure :")))
         prow = QHBoxLayout()
-        for name in list(self.PRESETS) + ["Tous", "Aucun"]:
-            pb = QPushButton(name)
+        for name in list(self.PRESETS) + [N_("Tous"), N_("Aucun")]:
+            pb = QPushButton(tr(name))
             pb.clicked.connect(lambda _=False, n=name: self.preset(n))
             prow.addWidget(pb)
         lv.addLayout(prow)
-        self.cfilter = QLineEdit(placeholderText="Filtrer la liste des pays…")
+        self.cfilter = QLineEdit(placeholderText=tr("Filtrer la liste des pays…"))
         self.cfilter.textChanged.connect(self.filter_countries)
         lv.addWidget(self.cfilter)
         self.list = QListWidget()
@@ -537,8 +536,8 @@ class AddressBookTab(QWidget):
         right = QWidget()
         rv = QVBoxLayout(right)
         rv.setContentsMargins(0, 0, 0, 0)
-        self.search = QLineEdit(placeholderText="Rechercher un indicatif, un nom, un ID ou une ville "
-                                                "(parmi les pays cochés)…")
+        self.search = QLineEdit(placeholderText=tr("Rechercher un indicatif, un nom, un ID ou une ville "
+                                                "(parmi les pays cochés)…"))
         self.search.textChanged.connect(lambda: self._search_timer.start(300))
         rv.addWidget(self.search)
         self.model = EntriesModel()
@@ -568,9 +567,9 @@ class AddressBookTab(QWidget):
             if cached:
                 import datetime
                 d = datetime.datetime.fromtimestamp(cached[1]).strftime("%d/%m/%Y à %H:%M")
-                self._load(cached[0], f"Liste RadioID.net mise à jour le {d}")
+                self._load(cached[0], tr('Liste RadioID.net mise à jour le {0}').format(d))
             else:
-                self.src.setText("Aucune liste sur ce PC : cliquez sur « Mettre à jour la liste ».")
+                self.src.setText(tr("Aucune liste sur ce PC : cliquez sur « Mettre à jour la liste »."))
                 self.update_summary()
 
     def _saved_countries(self):
@@ -580,7 +579,7 @@ class AddressBookTab(QWidget):
     def _load(self, entries, label):
         self.entries = entries
         nb = f"{len(entries):,}".replace(",", " ")
-        self.src.setText(f"{label} : {nb} identifiants.")
+        self.src.setText(tr('{0} : {1} identifiants.').format(label, nb))
         keep = self._saved_countries()
         self.list.blockSignals(True)
         self.list.clear()
@@ -594,16 +593,16 @@ class AddressBookTab(QWidget):
         self.selection_changed()
 
     def download(self):
-        ok, res = TaskDialog.run(self.main, "Mise à jour de la liste RadioID.net", AB.download_radioid)
+        ok, res = TaskDialog.run(self.main, tr("Mise à jour de la liste RadioID.net"), AB.download_radioid)
         if ok:
             import datetime
-            self._load(res, "Liste RadioID.net mise à jour le "
+            self._load(res, tr("Liste RadioID.net mise à jour le ")
                        + datetime.datetime.now().strftime("%d/%m/%Y à %H:%M"))
-            self.main.log(f"Liste RadioID.net mise à jour : {len(res)} identifiants.")
+            self.main.log(tr('Liste RadioID.net mise à jour : {0} identifiants.').format(len(res)))
 
     def open_csv(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Base d'identifiants DMR", self.main.last_dir(),
-                                              "CSV (*.csv *.txt);;Tous les fichiers (*)")
+        path, _ = QFileDialog.getOpenFileName(self, tr("Base d'identifiants DMR"), self.main.last_dir(),
+                                              tr("CSV (*.csv *.txt);;Tous les fichiers (*)"))
         if not path:
             return
         try:
@@ -653,7 +652,7 @@ class AddressBookTab(QWidget):
         sel = self.selected() if self.entries else []
         self.payload = b""
         if not sel:
-            self.summary.setText("Sélectionnez au moins un pays.")
+            self.summary.setText(tr("Sélectionnez au moins un pays."))
             self.btn_send.setEnabled(False)
             return
         try:
@@ -665,24 +664,23 @@ class AddressBookTab(QWidget):
         n, minutes = AB.estimate(len(self.payload))
         nb = f"{len(sel):,}".replace(",", " ")
         ko = f"{len(self.payload) // 1024:,}".replace(",", " ")
-        self.summary.setText(f"<b>{nb} identifiants</b> à envoyer, {ko} Ko — envoi estimé : environ "
-                             f"{max(1, round(minutes))} min. Le carnet actuel de la radio sera remplacé.")
+        self.summary.setText(tr('<b>{0} identifiants</b> à envoyer, {1} Ko — envoi estimé : environ {2} min. Le carnet actuel de la radio sera remplacé.').format(nb, ko, max(1, round(minutes))))
         self.btn_send.setEnabled(True)
 
     def send(self):
         port = self.main.port_name()
         if not port or not self.payload:
             return
-        if QMessageBox.question(self, "Carnet d'adresses",
-                                "Envoyer ce carnet à la radio ? (radio allumée normalement)") != QMessageBox.Yes:
+        if QMessageBox.question(self, tr("Carnet d'adresses"),
+                                tr("Envoyer ce carnet à la radio ? (radio allumée normalement)")) != QMessageBox.Yes:
             return
         self.main.settings.setValue("port", port)
-        ok, _ = TaskDialog.run(self.main, "Envoi du carnet d'adresses", AB.write_addressbook, port,
+        ok, _ = TaskDialog.run(self.main, tr("Envoi du carnet d'adresses"), AB.write_addressbook, port,
                                self.payload)
         if ok:
-            QMessageBox.information(self, "Carnet d'adresses",
-                                    "Carnet d'adresses envoyé. Redémarrez la radio si les noms "
-                                    "n'apparaissent pas tout de suite.")
+            QMessageBox.information(self, tr("Carnet d'adresses"),
+                                    tr("Carnet d'adresses envoyé. Redémarrez la radio si les noms "
+                                    "n'apparaissent pas tout de suite."))
 
 
 class UpdateMenuBar(QMenuBar):
@@ -725,15 +723,15 @@ class MainWindow(QMainWindow):
         self.dirty = False
         self.resize(1250, 760)
 
-        tb = QToolBar("Principal")
+        tb = QToolBar(tr("Principal"))
         tb.setMovable(False)
         self.addToolBar(tb)
-        tb.addWidget(QLabel(" Port : "))
+        tb.addWidget(QLabel(tr(" Port : ")))
         self.port = QComboBox()
         self.port.setMinimumWidth(220)
         tb.addWidget(self.port)
         b = QPushButton("↻")
-        b.setToolTip("Actualiser la liste des ports")
+        b.setToolTip(tr("Actualiser la liste des ports"))
         b.clicked.connect(self.refresh_ports)
         tb.addWidget(b)
         tb.addSeparator()
@@ -753,15 +751,15 @@ class MainWindow(QMainWindow):
         self.t_ab = AddressBookTab(self)
         self.logbox = QPlainTextEdit(readOnly=True)
         self.logbox.setFont(QFont("Monospace", 9))
-        for t, name in ((self.t_ch, "Canaux"), (self.t_ct, "Contacts"), (self.t_gl, "Groupes RX"),
-                        (self.t_zn, "Zones"), (self.t_st, "ID DMR"),
-                        (self.t_keys, "Réglages touches"), (self.t_start, "Menu démarrage"),
-                        (self.t_radio, "Réglages radio"), (self.t_dtmf, "Codes DTMF"),
-                        (self.t_lim, "Limites de fréquences")):
+        for t, name in ((self.t_ch, tr("Canaux")), (self.t_ct, tr("Contacts")), (self.t_gl, tr("Groupes RX")),
+                        (self.t_zn, tr("Zones")), (self.t_st, "ID DMR"),
+                        (self.t_keys, tr("Réglages touches")), (self.t_start, tr("Menu démarrage")),
+                        (self.t_radio, tr("Réglages radio")), (self.t_dtmf, tr("Codes DTMF")),
+                        (self.t_lim, tr("Limites de fréquences"))):
             self.tabs.addTab(t, name)
             t.changed.connect(self.mark_dirty)
-        self.tabs.addTab(self.t_ab, "Carnet adresse DMR")
-        self.tabs.addTab(self.logbox, "Journal")
+        self.tabs.addTab(self.t_ab, tr("Carnet adresse DMR"))
+        self.tabs.addTab(self.logbox, tr("Journal"))
         self.tabs.currentChanged.connect(self.on_tab)
 
         central = QWidget()
@@ -792,7 +790,7 @@ class MainWindow(QMainWindow):
         self.backup.status.connect(self.on_backup_status)
         self.refresh_ports()
         self.load_codeplug(self.cp, None)
-        self.log(f"{APP_NAME} {__version__} prêt.")
+        self.log(tr('{0} {1} prêt.').format(APP_NAME, __version__))
 
     # -- menus --
     def _act(self, menu, text, fn, shortcut=None, tb=None):
@@ -813,46 +811,46 @@ class MainWindow(QMainWindow):
         self._tri.raise_()
 
     def _menus(self, tb):
-        m = self.menuBar().addMenu("&Fichier")
-        self._act(m, "Nouveau codeplug vide", self.new_file)
-        self._act(m, "Ouvrir…", self.open_file, "Ctrl+O")
-        self._act(m, "Enregistrer", self.save_file, "Ctrl+S")
-        self._act(m, "Enregistrer sous…", self.save_as)
+        m = self.menuBar().addMenu(tr("&Fichier"))
+        self._act(m, tr("Nouveau codeplug vide"), self.new_file)
+        self._act(m, tr("Ouvrir…"), self.open_file, tr("Ctrl+O"))
+        self._act(m, tr("Enregistrer"), self.save_file, tr("Ctrl+S"))
+        self._act(m, tr("Enregistrer sous…"), self.save_as)
         m.addSeparator()
-        self._act(m, "Importer des canaux (CSV)…", lambda: self.import_csv("channels"))
-        self._act(m, "Exporter les canaux (CSV)…", lambda: self.export_csv("channels"))
-        self._act(m, "Importer des contacts (CSV)…", lambda: self.import_csv("contacts"))
-        self._act(m, "Exporter les contacts (CSV)…", lambda: self.export_csv("contacts"))
-        self._act(m, "Importer un plan de fréquences (CHIRP, liste de relais, texte)…",
+        self._act(m, tr("Importer des canaux (CSV)…"), lambda: self.import_csv("channels"))
+        self._act(m, tr("Exporter les canaux (CSV)…"), lambda: self.export_csv("channels"))
+        self._act(m, tr("Importer des contacts (CSV)…"), lambda: self.import_csv("contacts"))
+        self._act(m, tr("Exporter les contacts (CSV)…"), lambda: self.export_csv("contacts"))
+        self._act(m, tr("Importer un plan de fréquences (CHIRP, liste de relais, texte)…"),
                   self.import_plan)
         m.addSeparator()
-        self._act(m, "Importer un codeplug d'ancien firmware (V3.17 ou plus ancien)…",
+        self._act(m, tr("Importer un codeplug d'ancien firmware (V3.17 ou plus ancien)…"),
                   self.import_legacy)
         m.addSeparator()
-        self._act(m, "Sauvegarde Nextcloud…", self.backup_dialog)
-        self._act(m, "Ouvrir le dossier des sauvegardes", self.open_backup_dir)
+        self._act(m, tr("Sauvegarde Nextcloud…"), self.backup_dialog)
+        self._act(m, tr("Ouvrir le dossier des sauvegardes"), self.open_backup_dir)
         m.addSeparator()
-        self._act(m, "Quitter", self.close, "Ctrl+Q")
+        self._act(m, tr("Quitter"), self.close, tr("Ctrl+Q"))
 
-        m = self.menuBar().addMenu("&Radio")
-        self._act(m, "Tester la connexion", self.test_link, tb=tb)
-        self._act(m, "Lire la radio", self.read_radio, "Ctrl+R", tb=tb)
-        self._act(m, "Écrire dans la radio…", self.write_radio, "Ctrl+W", tb=tb)
+        m = self.menuBar().addMenu(tr("&Radio"))
+        self._act(m, tr("Tester la connexion"), self.test_link, tb=tb)
+        self._act(m, tr("Lire la radio"), self.read_radio, tr("Ctrl+R"), tb=tb)
+        self._act(m, tr("Écrire dans la radio…"), self.write_radio, tr("Ctrl+W"), tb=tb)
         m.addSeparator()
-        self._act(m, "Carnet d'adresses DMR (noms des correspondants)…", self.address_book)
+        self._act(m, tr("Carnet d'adresses DMR (noms des correspondants)…"), self.address_book)
         m.addSeparator()
-        self._act(m, "Sauvegarde complète de la flash (4 Mo)…", self.backup_full)
-        self._act(m, "Sauvegarde de toute la mémoire (16 Mo, environ 25 min)…", self.backup_full16)
-        self._act(m, "Restaurer une sauvegarde complète…", self.restore_full)
+        self._act(m, tr("Sauvegarde complète de la flash (4 Mo)…"), self.backup_full)
+        self._act(m, tr("Sauvegarde de toute la mémoire (16 Mo, environ 25 min)…"), self.backup_full16)
+        self._act(m, tr("Restaurer une sauvegarde complète…"), self.restore_full)
         m.addSeparator()
-        self._act(m, "Calibration du poste (consultation, modification encadrée)…", self.calibration)
-        self._act(m, "Réglages des modes F4JCF (SATER, Balise, rappel)…", self.f4set)
-        self._act(m, "Logo de démarrage (image de l'allumage)…", self.logo)
-        self._act(m, "Journal F4JCF (carnet SATER, derniers DMR)…", self.journal)
-        self._act(m, "Stations surveillées (double bip DMR)…", self.watch)
+        self._act(m, tr("Calibration du poste (consultation, modification encadrée)…"), self.calibration)
+        self._act(m, tr("Réglages des modes F4JCF (SATER, Balise, rappel)…"), self.f4set)
+        self._act(m, tr("Logo de démarrage (image de l'allumage)…"), self.logo)
+        self._act(m, tr("Journal F4JCF (carnet SATER, derniers DMR)…"), self.journal)
+        self._act(m, tr("Stations surveillées (double bip DMR)…"), self.watch)
         m.addSeparator()
-        self._act(m, "Police avec accents (é è ê à ç î É)…", self.font_accents)
-        self.act_accents = QAction("Accents dans les noms (police avec accents installée)", self,
+        self._act(m, tr("Police avec accents (é è ê à ç î É)…"), self.font_accents)
+        self.act_accents = QAction(tr("Accents dans les noms (police avec accents installée)"), self,
                                    checkable=True)
         self.act_accents.setChecked(self.settings.value("accent_names", False, type=bool))
         from . import codeplug as C
@@ -860,36 +858,45 @@ class MainWindow(QMainWindow):
         self.act_accents.toggled.connect(self.toggle_accents)
         m.addAction(self.act_accents)
 
-        m = self.menuBar().addMenu("F&irmware")
-        self._act(m, "Flasher un firmware (mise à jour / retour arrière)…", self.flash_fw)
+        m = self.menuBar().addMenu(tr("F&irmware"))
+        self._act(m, tr("Flasher un firmware (mise à jour / retour arrière)…"), self.flash_fw)
 
-        m = self.menuBar().addMenu("&Outils")
-        self._act(m, "Triangulation SATER (relevés du carnet, carte)…", self.triangulation)
+        m = self.menuBar().addMenu(tr("&Outils"))
+        self._act(m, tr("Triangulation SATER (relevés du carnet, carte)…"), self.triangulation)
 
-        m = self.menuBar().addMenu("&Aide")
-        self._act(m, "Mode d'emploi", self.show_help, "F1")
+        m = self.menuBar().addMenu(tr("&Aide"))
+        self._act(m, tr("Mode d'emploi"), self.show_help, "F1")
+        m.addSeparator()
+        lm = m.addMenu(tr("Langue") + " / Language")
+        grp = QActionGroup(self)
+        for code, name in i18n.available().items():
+            a = lm.addAction(name)
+            a.setCheckable(True)
+            a.setChecked(code == i18n.current())
+            grp.addAction(a)
+            a.triggered.connect(lambda _=False, c=code: self.set_language(c))
         m.addSeparator()
         if sys.platform.startswith("linux") and getattr(sys, "frozen", False):
-            self._act(m, "Ajouter l'icône sur le bureau", self.linux_shortcut)
+            self._act(m, tr("Ajouter l'icône sur le bureau"), self.linux_shortcut)
             m.addSeparator()
-        self._act(m, "À propos", self.about)
+        self._act(m, tr("À propos"), self.about)
 
         # Mise à jour, à côté de « Aide » (comme CAT Pilot)
-        self.menu_upd = self.menuBar().addMenu("Mise à jour")
-        self._act(self.menu_upd, "Vérifier les mises à jour…", lambda: self.upd.check(manual=True))
-        self.act_upd_start = QAction("Vérifier au démarrage", self, checkable=True)
+        self.menu_upd = self.menuBar().addMenu(tr("Mise à jour"))
+        self._act(self.menu_upd, tr("Vérifier les mises à jour…"), lambda: self.upd.check(manual=True))
+        self.act_upd_start = QAction(tr("Vérifier au démarrage"), self, checkable=True)
         self.act_upd_start.setChecked(self.settings.value("update_check", "true") == "true")
         self.act_upd_start.toggled.connect(
             lambda on: self.settings.setValue("update_check", "true" if on else "false"))
         self.menu_upd.addAction(self.act_upd_start)
-        self._act(self.menu_upd, "Voir toutes les versions sur GitHub", self.open_releases_page)
+        self._act(self.menu_upd, tr("Voir toutes les versions sur GitHub"), self.open_releases_page)
 
     def linux_shortcut(self):
         linux_desktop.install(desktop_shortcut=True)
         QMessageBox.information(
-            self, "Icône", "L'icône RT4D Programmer a été ajoutée sur le bureau et dans le menu "
+            self, tr("Icône"), tr("L'icône RT4D Programmer a été ajoutée sur le bureau et dans le menu "
             "des applications.\n\nSur certains bureaux (GNOME), faites un clic droit sur l'icône "
-            "puis « Autoriser le lancement » la première fois.")
+            "puis « Autoriser le lancement » la première fois."))
 
     # -- utilitaires --
     def log(self, msg: str):
@@ -898,8 +905,8 @@ class MainWindow(QMainWindow):
     def port_name(self) -> str | None:
         p = self.port.currentData()
         if not p:
-            QMessageBox.warning(self, "Port", "Aucun port série sélectionné. Branchez le câble "
-                                "et cliquez sur ↻.")
+            QMessageBox.warning(self, tr("Port"), tr("Aucun port série sélectionné. Branchez le câble "
+                                "et cliquez sur ↻."))
         return p
 
     def refresh_ports(self):
@@ -928,26 +935,26 @@ class MainWindow(QMainWindow):
         self.update_title()
 
     def update_title(self):
-        name = os.path.basename(self.path) if self.path else "sans titre"
+        name = os.path.basename(self.path) if self.path else tr("sans titre")
         self.setWindowTitle(f"{'● ' if self.dirty else ''}{name} — {APP_NAME} {__version__}")
 
     def update_banner(self):
         cp = self.cp
         if getattr(cp, "kind", "refw") == "stock":
-            txt, col = ("Firmware officiel Radtel (V3.18 ou plus récent) : lecture et écriture "
-                        "disponibles."), "#1e7e34"
+            txt, col = (tr("Firmware officiel Radtel (V3.18 ou plus récent) : lecture et écriture "
+                        "disponibles.")), "#1e7e34"
         elif getattr(cp, "kind", "refw") == "legacy":
-            txt, col = ("Ancien firmware officiel Radtel (V3.17 ou plus ancien) : lecture et "
-                        "écriture disponibles, comme avec le logiciel Radtel CPS V1.19."), "#1e7e34"
+            txt, col = (tr("Ancien firmware officiel Radtel (V3.17 ou plus ancien) : lecture et "
+                        "écriture disponibles, comme avec le logiciel Radtel CPS V1.19.")), "#1e7e34"
         elif not cp.has_settings:
-            txt, col = ("Codeplug sans réglages radio : vous pouvez préparer canaux, contacts et "
-                        "zones, puis les écrire (les réglages de la radio seront conservés)."), "#2c3e50"
+            txt, col = (tr("Codeplug sans réglages radio : vous pouvez préparer canaux, contacts et "
+                        "zones, puis les écrire (les réglages de la radio seront conservés).")), "#2c3e50"
         elif cp.is_refw:
-            txt, col = "Format REFW reconnu : lecture et écriture disponibles.", "#1e7e34"
+            txt, col = tr("Format REFW reconnu : lecture et écriture disponibles."), "#1e7e34"
         else:
-            txt, col = ("Format REFW NON reconnu (firmware officiel ou REFW ancien) : les données "
+            txt, col = (tr("Format REFW NON reconnu (firmware officiel ou REFW ancien) : les données "
                         "affichées peuvent être incohérentes et l'écriture est bloquée. "
-                        "Flashez le firmware REFW (menu Firmware)."), "#b03a2e"
+                        "Flashez le firmware REFW (menu Firmware).")), "#b03a2e"
         self.banner.setText(txt)
         self.banner.setStyleSheet(f"color: white; background: {col}; padding: 6px; border-radius: 4px;")
 
@@ -969,8 +976,8 @@ class MainWindow(QMainWindow):
     def confirm_discard(self) -> bool:
         if not self.dirty:
             return True
-        r = QMessageBox.question(self, "Modifications non enregistrées",
-                                 "Le codeplug a été modifié. Enregistrer avant de continuer ?",
+        r = QMessageBox.question(self, tr("Modifications non enregistrées"),
+                                 tr("Le codeplug a été modifié. Enregistrer avant de continuer ?"),
                                  QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel)
         if r == QMessageBox.Save:
             return self.save_file()
@@ -985,9 +992,9 @@ class MainWindow(QMainWindow):
         if not self.confirm_discard():
             return
         path, _ = QFileDialog.getOpenFileName(
-            self, "Ouvrir un codeplug", self.last_dir(),
-            "Codeplugs RT-4D (*.rt4d *.4rdmf *.bin);;Firmware officiel (*.rt4d);;"
-            "REFW (*.4rdmf);;Sauvegarde complète (*.bin);;Tous les fichiers (*)")
+            self, tr("Ouvrir un codeplug"), self.last_dir(),
+            tr("Codeplugs RT-4D (*.rt4d *.4rdmf *.bin);;Firmware officiel (*.rt4d);;"
+            "REFW (*.4rdmf);;Sauvegarde complète (*.bin);;Tous les fichiers (*)"))
         if not path:
             return
         try:
@@ -995,10 +1002,10 @@ class MainWindow(QMainWindow):
             if path.lower().endswith(".bin"):
                 path = None          # ne jamais réécrire une sauvegarde complète
         except Exception as e:
-            QMessageBox.critical(self, "Ouverture", str(e))
+            QMessageBox.critical(self, tr("Ouverture"), str(e))
             return
         self.load_codeplug(cp, path)
-        self.log(f"Fichier ouvert : {path or 'sauvegarde complète (lecture)'}")
+        self.log(tr('Fichier ouvert : {0}').format(path or 'sauvegarde complète (lecture)'))
 
     def save_file(self) -> bool:
         if not self.path:
@@ -1007,17 +1014,17 @@ class MainWindow(QMainWindow):
             self.cp.commit()
             self.cp.save(self.path)
         except Exception as e:
-            QMessageBox.critical(self, "Enregistrement", str(e))
+            QMessageBox.critical(self, tr("Enregistrement"), str(e))
             return False
         self.dirty = False
         self.update_title()
-        self.log(f"Enregistré : {self.path}")
+        self.log(tr('Enregistré : {0}').format(self.path))
         return True
 
     def save_as(self) -> bool:
         ext = ".rt4d" if getattr(self.cp, "kind", "refw") in ("stock", "legacy") else ".4rdmf"
-        label = "Codeplug firmware officiel (*.rt4d)" if ext == ".rt4d" else "Codeplug REFW (*.4rdmf)"
-        path, _ = QFileDialog.getSaveFileName(self, "Enregistrer le codeplug",
+        label = tr("Codeplug firmware officiel (*.rt4d)") if ext == ".rt4d" else tr("Codeplug REFW (*.4rdmf)")
+        path, _ = QFileDialog.getSaveFileName(self, tr("Enregistrer le codeplug"),
                                               os.path.join(self.last_dir(), "RT4D" + ext), label)
         if not path:
             return False
@@ -1028,13 +1035,13 @@ class MainWindow(QMainWindow):
         return self.save_file()
 
     def import_csv(self, what):
-        path, _ = QFileDialog.getOpenFileName(self, "Importer un CSV", self.last_dir(),
-                                              "CSV (*.csv *.txt);;Tous les fichiers (*)")
+        path, _ = QFileDialog.getOpenFileName(self, tr("Importer un CSV"), self.last_dir(),
+                                              tr("CSV (*.csv *.txt);;Tous les fichiers (*)"))
         if not path:
             return
-        r = QMessageBox.question(self, "Import CSV",
-                                 "Remplacer les éléments existants ?\n\n"
-                                 "Oui = remplacer tout, Non = ajouter à la suite.",
+        r = QMessageBox.question(self, tr("Import CSV"),
+                                 tr("Remplacer les éléments existants ?\n\n"
+                                 "Oui = remplacer tout, Non = ajouter à la suite."),
                                  QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel)
         if r == QMessageBox.Cancel:
             return
@@ -1042,15 +1049,15 @@ class MainWindow(QMainWindow):
             fn = csvio.import_channels if what == "channels" else csvio.import_contacts
             n, warn = fn(self.cp, path, replace=(r == QMessageBox.Yes))
         except Exception as e:
-            QMessageBox.critical(self, "Import CSV", str(e))
+            QMessageBox.critical(self, tr("Import CSV"), str(e))
             return
         self.set_last_dir(path)
         self.load_codeplug(self.cp, self.path)
         self.mark_dirty()
-        msg = f"{n} élément(s) importé(s)."
+        msg = tr('{0} élément(s) importé(s).').format(n)
         if warn:
-            msg += "\n\nAvertissements :\n" + "\n".join(warn[:20])
-        QMessageBox.information(self, "Import CSV", msg)
+            msg += tr("\n\nAvertissements :\n") + "\n".join(warn[:20])
+        QMessageBox.information(self, tr("Import CSV"), msg)
 
     def import_plan(self):
         from . import freqplan
@@ -1064,42 +1071,59 @@ class MainWindow(QMainWindow):
         self.set_last_dir(dlg.file.text())
         self.load_codeplug(self.cp, self.path)
         self.mark_dirty()
-        self.log(f"Plan de fréquences importé : {dlg.file.text()} ({len(slots)} canaux)")
-        msg = f"{len(slots)} canal(aux) ajouté(s)"
+        self.log(tr('Plan de fréquences importé : {0} ({1} canaux)').format(dlg.file.text(), len(slots)))
+        msg = tr('{0} canal(aux) ajouté(s)').format(len(slots))
         if slots:
             msg += f" (n° {slots[0] + 1} à {slots[-1] + 1})"
-        msg += ".\n\nVérifiez les canaux, puis écrivez dans la radio."
+        msg += tr(".\n\nVérifiez les canaux, puis écrivez dans la radio.")
         if notes:
-            msg += "\n\nRemarques :\n• " + "\n• ".join(notes[:15])
-        QMessageBox.information(self, "Plan de fréquences", msg)
+            msg += tr("\n\nRemarques :\n• ") + "\n• ".join(notes[:15])
+        QMessageBox.information(self, tr("Plan de fréquences"), msg)
+
+    def set_language(self, code):
+        """Enregistre la langue puis relance le programme pour l'appliquer."""
+        if code == i18n.current():
+            return
+        r = QMessageBox.question(
+            self, tr("Langue"),
+            tr("Le programme doit redémarrer pour appliquer la nouvelle langue. Redémarrer maintenant ?"))
+        if r != QMessageBox.Yes:
+            i18n.save_language(code)             # appliquée au prochain démarrage
+            return
+        if not self.confirm_discard():
+            return
+        i18n.save_language(code)
+        self.dirty = False
+        import subprocess
+        args = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, sys.argv[0]]
+        subprocess.Popen(args + sys.argv[1:])
+        QApplication.quit()
 
     def import_legacy(self):
         if getattr(self.cp, "kind", "refw") != "stock":
             QMessageBox.information(
-                self, "Importer un ancien codeplug",
-                "Lisez d'abord la radio mise à jour (firmware officiel V3.18 ou plus récent) : "
-                "l'ancien codeplug sera copié dans ce qui a été lu, puis vous pourrez l'écrire.")
+                self, tr("Importer un ancien codeplug"),
+                tr("Lisez d'abord la radio mise à jour (firmware officiel V3.18 ou plus récent) : "
+                "l'ancien codeplug sera copié dans ce qui a été lu, puis vous pourrez l'écrire."))
             return
         path, _ = QFileDialog.getOpenFileName(
-            self, "Codeplug d'ancien firmware", self.last_dir(),
-            "Codeplug ou sauvegarde (*.rt4d *.bin);;Tous les fichiers (*)")
+            self, tr("Codeplug d'ancien firmware"), self.last_dir(),
+            tr("Codeplug ou sauvegarde (*.rt4d *.bin);;Tous les fichiers (*)"))
         if not path:
             return
         try:
             old = radio_ops.load_any(path)
         except Exception as e:
-            QMessageBox.critical(self, "Importer un ancien codeplug", str(e))
+            QMessageBox.critical(self, tr("Importer un ancien codeplug"), str(e))
             return
         if getattr(old, "kind", "") != "legacy":
-            QMessageBox.warning(self, "Importer un ancien codeplug",
-                                "Ce fichier ne vient pas d'un ancien firmware Radtel "
-                                "(V3.17 ou plus ancien). Ouvrez-le avec Fichier > Ouvrir.")
+            QMessageBox.warning(self, tr("Importer un ancien codeplug"),
+                                tr("Ce fichier ne vient pas d'un ancien firmware Radtel "
+                                "(V3.17 ou plus ancien). Ouvrez-le avec Fichier > Ouvrir."))
             return
         r = QMessageBox.question(
-            self, "Importer un ancien codeplug",
-            f"{len(old.channels)} canaux, {len(old.contacts)} contacts, {len(old.groups)} groupes RX "
-            f"et {len(old.zones)} zones vont REMPLACER ceux du codeplug affiché, avec l'ID DMR "
-            f"et le nom de la radio.\n\nLes autres réglages de la radio sont conservés. Continuer ?")
+            self, tr("Importer un ancien codeplug"),
+            tr("{0} canaux, {1} contacts, {2} groupes RX et {3} zones vont REMPLACER ceux du codeplug affiché, avec l'ID DMR et le nom de la radio.\n\nLes autres réglages de la radio sont conservés. Continuer ?").format(len(old.channels), len(old.contacts), len(old.groups), len(old.zones)))
         if r != QMessageBox.Yes:
             return
         notes = legacy.convert_into(old, self.cp)
@@ -1107,25 +1131,25 @@ class MainWindow(QMainWindow):
         self.set_last_dir(path)
         self.load_codeplug(self.cp, self.path)
         self.mark_dirty()
-        self.log(f"Ancien codeplug importé : {path}")
+        self.log(tr('Ancien codeplug importé : {0}').format(path))
         for n in notes:
             self.log("  " + n)
-        msg = ("Import terminé.\n\nVérifiez surtout, canal par canal, la puissance, la largeur de "
+        msg = (tr("Import terminé.\n\nVérifiez surtout, canal par canal, la puissance, la largeur de "
                "bande et le balayage : ces réglages de l'ancien firmware ont été convertis au "
-               "mieux. Écrivez ensuite dans la radio.")
+               "mieux. Écrivez ensuite dans la radio."))
         if notes:
-            msg += "\n\nRemarques :\n• " + "\n• ".join(notes[:15])
-        QMessageBox.information(self, "Importer un ancien codeplug", msg)
+            msg += tr("\n\nRemarques :\n• ") + "\n• ".join(notes[:15])
+        QMessageBox.information(self, tr("Importer un ancien codeplug"), msg)
 
     def export_csv(self, what):
         default = "canaux.csv" if what == "channels" else "contacts.csv"
-        path, _ = QFileDialog.getSaveFileName(self, "Exporter en CSV",
-                                              os.path.join(self.last_dir(), default), "CSV (*.csv)")
+        path, _ = QFileDialog.getSaveFileName(self, tr("Exporter en CSV"),
+                                              os.path.join(self.last_dir(), default), tr("CSV (*.csv)"))
         if not path:
             return
         (csvio.export_channels if what == "channels" else csvio.export_contacts)(self.cp, path)
         self.set_last_dir(path)
-        self.log(f"Exporté : {path}")
+        self.log(tr('Exporté : {0}').format(path))
 
     # -- radio --
     def test_link(self):
@@ -1136,28 +1160,27 @@ class MainWindow(QMainWindow):
 
         def job(progress=None, cancel=None, log=None):
             return radio_ops.identify(port, log=log)
-        ok, res = TaskDialog.run(self, "Test de connexion", job)
+        ok, res = TaskDialog.run(self, tr("Test de connexion"), job)
         if ok:
             self.log(res)
-            QMessageBox.information(self, "Test de connexion", res)
+            QMessageBox.information(self, tr("Test de connexion"), res)
 
     def read_radio(self):
         port = self.port_name()
         if not port or not self.confirm_discard():
             return
         self.settings.setValue("port", port)
-        ok, cp = TaskDialog.run(self, "Lecture de la radio", radio_ops.read_codeplug, port)
+        ok, cp = TaskDialog.run(self, tr("Lecture de la radio"), radio_ops.read_codeplug, port)
         if ok:
             self.load_codeplug(cp, None)
             self.dirty = True
             self.update_title()
-            self.log(f"Lecture terminée : {len(cp.channels)} canaux, {len(cp.contacts)} contacts, "
-                     f"{len(cp.groups)} groupes RX, {len(cp.zones)} zones.")
+            self.log(tr('Lecture terminée : {0} canaux, {1} contacts, {2} groupes RX, {3} zones.').format(len(cp.channels), len(cp.contacts), len(cp.groups), len(cp.zones)))
             if getattr(cp, "kind", "refw") == "refw" and not cp.is_refw:
-                QMessageBox.warning(self, "Format non reconnu",
-                                    "Le format de cette radio n'est pas reconnu (firmware ancien ?). "
+                QMessageBox.warning(self, tr("Format non reconnu"),
+                                    tr("Le format de cette radio n'est pas reconnu (firmware ancien ?). "
                                     "Les données affichées peuvent être fausses et l'écriture est "
-                                    "bloquée.\n\nPensez à enregistrer ce fichier comme sauvegarde.")
+                                    "bloquée.\n\nPensez à enregistrer ce fichier comme sauvegarde."))
 
     def write_radio(self):
         port = self.port_name()
@@ -1165,8 +1188,8 @@ class MainWindow(QMainWindow):
             return
         problems = self.cp.validate()
         if problems:
-            QMessageBox.warning(self, "Codeplug à corriger",
-                                "Corrigez d'abord :\n\n• " + "\n• ".join(problems[:20]))
+            QMessageBox.warning(self, tr("Codeplug à corriger"),
+                                tr("Corrigez d'abord :\n\n• ") + "\n• ".join(problems[:20]))
             return
         dlg = WriteDialog(self, self.cp, self.backup_dir())
         if dlg.exec() != QDialog.Accepted or not dlg.sections():
@@ -1174,11 +1197,11 @@ class MainWindow(QMainWindow):
         self.settings.setValue("backup_dir", dlg.dir.text())
         self.settings.setValue("port", port)
         self.cp.commit()
-        ok, res = TaskDialog.run(self, "Écriture dans la radio", radio_ops.write_codeplug,
+        ok, res = TaskDialog.run(self, tr("Écriture dans la radio"), radio_ops.write_codeplug,
                                  port, self.cp, dlg.sections(), dlg.dir.text())
         if ok:
-            QMessageBox.information(self, "Écriture terminée",
-                                    f"Programmation réussie.\n\nSauvegarde de l'état précédent :\n{res}")
+            QMessageBox.information(self, tr("Écriture terminée"),
+                                    tr("Programmation réussie.\n\nSauvegarde de l'état précédent :\n{0}").format(res))
             self.backup.after_backup()
         self.load_codeplug(self.cp, self.path)
         self.dirty = True
@@ -1189,11 +1212,11 @@ class MainWindow(QMainWindow):
 
     def backup_full16(self):
         if QMessageBox.question(
-                self, "Sauvegarde de toute la mémoire (16 Mo)",
-                "La radio va être lue entièrement (16 Mo), sans rien y écrire. Cela prend environ "
+                self, tr("Sauvegarde de toute la mémoire (16 Mo)"),
+                tr("La radio va être lue entièrement (16 Mo), sans rien y écrire. Cela prend environ "
                 "25 minutes : laissez la radio allumée et branchée jusqu'à la fin.\n\n"
                 "Le fichier obtenu sert aussi de sauvegarde complète ordinaire : Restaurer et "
-                "Police avec accents en utilisent les 4 premiers Mo.\n\nContinuer ?") != QMessageBox.Yes:
+                "Police avec accents en utilisent les 4 premiers Mo.\n\nContinuer ?")) != QMessageBox.Yes:
             return
         self._backup(16)
 
@@ -1205,32 +1228,32 @@ class MainWindow(QMainWindow):
         if not port:
             return
         name = "RT4D-flash-16Mo-" if mb == 16 else "RT4D-flash-complete-"
-        path, _ = QFileDialog.getSaveFileName(self, f"Sauvegarde complète ({mb} Mo)",
+        path, _ = QFileDialog.getSaveFileName(self, tr('Sauvegarde complète ({0} Mo)').format(mb),
                                               os.path.join(self.backup_dir(), name +
                                                            f"{datetime.datetime.now():%Y-%m-%d}.bin"),
-                                              "Image binaire (*.bin)")
+                                              tr("Image binaire (*.bin)"))
         if not path:
             return
         os.makedirs(os.path.dirname(path), exist_ok=True)
         from .protocol import SPI_FULL_KB, SPI_SIZE_KB
-        ok, _ = TaskDialog.run(self, "Sauvegarde complète (environ %d minutes)" % (25 if mb == 16 else 6),
+        ok, _ = TaskDialog.run(self, tr("Sauvegarde complète (environ %d minutes)") % (25 if mb == 16 else 6),
                                radio_ops.backup_spi, port, path,
                                size_kb=SPI_FULL_KB if mb == 16 else SPI_SIZE_KB)
         if ok:
-            QMessageBox.information(self, "Sauvegarde", f"Sauvegarde complète enregistrée :\n{path}")
+            QMessageBox.information(self, tr("Sauvegarde"), tr('Sauvegarde complète enregistrée :\n{0}').format(path))
             if os.path.normcase(os.path.abspath(path)).startswith(
                     os.path.normcase(os.path.abspath(self.backup_dir())) + os.sep):
                 self.backup.after_backup()
             elif self.backup.configured():
-                self.log("Sauvegarde Nextcloud : ce fichier n'est pas dans le dossier des sauvegardes, "
-                         "il ne sera pas envoyé.")
+                self.log(tr("Sauvegarde Nextcloud : ce fichier n'est pas dans le dossier des sauvegardes, "
+                         "il ne sera pas envoyé."))
 
     def restore_full(self):
         port = self.port_name()
         if not port:
             return
-        path, _ = QFileDialog.getOpenFileName(self, "Sauvegarde complète à restaurer",
-                                              self.backup_dir(), "Image binaire (*.bin)")
+        path, _ = QFileDialog.getOpenFileName(self, tr("Sauvegarde complète à restaurer"),
+                                              self.backup_dir(), tr("Image binaire (*.bin)"))
         if not path:
             return
         with open(path, "rb") as f:
@@ -1238,15 +1261,15 @@ class MainWindow(QMainWindow):
         try:
             radio_ops.restore_regions_from_dump(dump, False)
         except RadioError as e:
-            QMessageBox.critical(self, "Restauration", str(e))
+            QMessageBox.critical(self, tr("Restauration"), str(e))
             return
         dlg = RestoreDialog(self)
         if dlg.exec() != QDialog.Accepted:
             return
-        ok, _ = TaskDialog.run(self, "Restauration", radio_ops.restore_spi, port, dump,
+        ok, _ = TaskDialog.run(self, tr("Restauration"), radio_ops.restore_spi, port, dump,
                                dlg.calib.isChecked())
         if ok:
-            QMessageBox.information(self, "Restauration", "Restauration terminée. Redémarrez la radio.")
+            QMessageBox.information(self, tr("Restauration"), tr("Restauration terminée. Redémarrez la radio."))
 
     def logo(self):
         from .logo_dialog import LogoDialog
@@ -1288,21 +1311,21 @@ class MainWindow(QMainWindow):
         self.settings.setValue("accent_names", on)
         C.ACCENTS = on
         QMessageBox.information(
-            self, "Accents dans les noms",
-            ("Les noms pourront contenir é è ê à ç î É. Ils ne s'afficheront correctement dans la radio "
+            self, tr("Accents dans les noms"),
+            (tr("Les noms pourront contenir é è ê à ç î É. Ils ne s'afficheront correctement dans la radio "
              "que si la police avec accents y est installée (Radio → Police avec accents).\n\n"
-             "Relisez la radio pour voir les accents des noms déjà enregistrés." if on else
-             "Les accents seront retirés des noms écrits dans la radio."))
+             "Relisez la radio pour voir les accents des noms déjà enregistrés.") if on else
+             tr("Les accents seront retirés des noms écrits dans la radio.")))
 
     def font_accents(self):
         port = self.port_name()
         if not port:
             return
         box = QMessageBox(self)
-        box.setWindowTitle("Police avec accents")
+        box.setWindowTitle(tr("Police avec accents"))
         box.setTextFormat(Qt.RichText)
         box.setText(
-            "<b>Police avec accents pour le firmware officiel Radtel</b><br><br>"
+            tr("<b>Police avec accents pour le firmware officiel Radtel</b><br><br>"
             "La police du poste n'a pas d'accents. Cette fonction redessine 7 caractères inutilisés "
             "par les menus :<br>"
             "<code>`</code> → é &nbsp; <code>{</code> → è &nbsp; <code>^</code> → ê &nbsp; "
@@ -1312,39 +1335,38 @@ class MainWindow(QMainWindow):
             "les menus ne changent pas.<br><br>"
             "Seule la police (8 Ko) est réécrite. L'ancienne police est d'abord enregistrée dans le "
             "dossier des sauvegardes, puis la police écrite est relue et vérifiée.<br>"
-            "Radio allumée <b>normalement</b> (pas en mode PTT).")
-        b_inst = box.addButton("Installer les accents", QMessageBox.AcceptRole)
-        b_rest = box.addButton("Remettre une police enregistrée…", QMessageBox.ActionRole)
-        box.addButton("Annuler", QMessageBox.RejectRole)
+            "Radio allumée <b>normalement</b> (pas en mode PTT)."))
+        b_inst = box.addButton(tr("Installer les accents"), QMessageBox.AcceptRole)
+        b_rest = box.addButton(tr("Remettre une police enregistrée…"), QMessageBox.ActionRole)
+        box.addButton(tr("Annuler"), QMessageBox.RejectRole)
         box.exec()
         clicked = box.clickedButton()
         from . import fontpatch as P
         if clicked is b_inst:
-            ok, font = TaskDialog.run(self, "Lecture de la police", radio_ops.read_font, port)
+            ok, font = TaskDialog.run(self, tr("Lecture de la police"), radio_ops.read_font, port)
             if not ok:
                 return
             if P.is_accented(font):
-                QMessageBox.information(self, "Police", "La radio contient déjà la police avec accents.")
+                QMessageBox.information(self, tr("Police"), tr("La radio contient déjà la police avec accents."))
                 return
             new = P.build_accented(font)
         elif clicked is b_rest:
             path, _ = QFileDialog.getOpenFileName(
-                self, "Police ou sauvegarde complète", self.backup_dir(),
-                "Police (8 Ko) ou sauvegarde complète (4 Mo) (*.bin);;Tous les fichiers (*)")
+                self, tr("Police ou sauvegarde complète"), self.backup_dir(),
+                tr("Police (8 Ko) ou sauvegarde complète (4 Mo) (*.bin);;Tous les fichiers (*)"))
             if not path:
                 return
             try:
                 new = radio_ops.font_from_file(path)
             except RadioError as e:
-                QMessageBox.critical(self, "Police", str(e))
+                QMessageBox.critical(self, tr("Police"), str(e))
                 return
         else:
             return
-        ok, res = TaskDialog.run(self, "Écriture de la police", radio_ops.write_font, port, new,
+        ok, res = TaskDialog.run(self, tr("Écriture de la police"), radio_ops.write_font, port, new,
                                  self.backup_dir())
         if ok:
-            QMessageBox.information(self, "Police", "Police écrite et vérifiée.\n\nÉteignez puis "
-                                    f"rallumez la radio.\n\nAncienne police enregistrée :\n{res}")
+            QMessageBox.information(self, tr("Police"), tr('Police écrite et vérifiée.\n\nÉteignez puis rallumez la radio.\n\nAncienne police enregistrée :\n{0}').format(res))
             self.backup.after_backup()
 
     def flash_fw(self):
@@ -1356,27 +1378,27 @@ class MainWindow(QMainWindow):
         self.settings.setValue("fw_dir", dlg.last_dir)
         port = dlg.port.currentData()
         info = dlg.info
-        self.log(f"Flash : {info.label} — {info.path} — SHA-256 {info.sha256}")
-        ok, _ = TaskDialog.run(self, "Flash du firmware", protocol.flash_firmware, port, info.image,
+        self.log(tr('Flash : {0} — {1} — SHA-256 {2}').format(info.label, info.path, info.sha256))
+        ok, _ = TaskDialog.run(self, tr("Flash du firmware"), protocol.flash_firmware, port, info.image,
                                cancellable=False)
         try:
-            FL.journal(self.backup_dir(), info, port, "flash réussi" if ok else "flash ÉCHOUÉ")
+            FL.journal(self.backup_dir(), info, port, tr("flash réussi") if ok else tr("flash ÉCHOUÉ"))
         except OSError as e:
-            self.log(f"Journal des firmwares impossible : {e}")
+            self.log(tr('Journal des firmwares impossible : {0}').format(e))
         if ok:
             self.settings.setValue("fw_last_flashed",
                                    f"{info.label} ({os.path.basename(info.path)}), "
                                    f"le {datetime.datetime.now():%d/%m/%Y à %H:%M}")
-            extra = ("\n\nAu redémarrage, vérifiez le menu Version et la touche du Menu F4JCF."
+            extra = (tr("\n\nAu redémarrage, vérifiez le menu Version et la touche du Menu F4JCF.")
                      if info.kind == "f4jcf" else "")
-            QMessageBox.information(self, "Firmware", "Firmware flashé avec succès.\n\nÉteignez puis "
-                                    "rallumez la radio normalement." + extra)
+            QMessageBox.information(self, tr("Firmware"), tr("Firmware flashé avec succès.\n\nÉteignez puis "
+                                    "rallumez la radio normalement.") + extra)
 
     # -- mises à jour (même fonctionnement que CAT Pilot) --
     def set_update_flag(self, available, version=""):
         """Titre « Mise à jour » en orange tant qu'une nouvelle version attend."""
         self.menuBar().highlight_menu = self.menu_upd if available else None
-        self.menu_upd.menuAction().setToolTip(f"Nouvelle version disponible : {version}" if available else "")
+        self.menu_upd.menuAction().setToolTip(tr('Nouvelle version disponible : {0}').format(version) if available else "")
         self.menuBar().update()
 
     def _periodic_update_check(self):
@@ -1390,19 +1412,19 @@ class MainWindow(QMainWindow):
     def on_update_checked(self, info, manual):
         silent, self._silent_check = self._silent_check, False
         if isinstance(info, Exception):
-            self.log(f"Vérification des mises à jour impossible : {info}")
+            self.log(tr('Vérification des mises à jour impossible : {0}').format(info))
             if manual:
-                QMessageBox.warning(self, "Mise à jour",
-                                    f"Impossible de vérifier les mises à jour.\n\n{info}")
+                QMessageBox.warning(self, tr("Mise à jour"),
+                                    tr('Impossible de vérifier les mises à jour.\n\n{0}').format(info))
             return
         if not updater.is_newer(info["version"]):
             self.set_update_flag(False)
             if manual:
-                QMessageBox.information(self, "Mise à jour",
-                                        f"Vous avez déjà la dernière version ({__version__}).")
+                QMessageBox.information(self, tr("Mise à jour"),
+                                        tr('Vous avez déjà la dernière version ({0}).').format(__version__))
             return
         self.set_update_flag(True, info["version"])
-        self.log(f"Nouvelle version disponible : {info['version']}")
+        self.log(tr('Nouvelle version disponible : {0}').format(info['version']))
         if silent and not manual:
             return
         if not manual and self.settings.value("update_skip", "") == info["version"]:
@@ -1411,16 +1433,15 @@ class MainWindow(QMainWindow):
         if len(notes) > 900:
             notes = notes[:900] + "…"
         box = QMessageBox(self)
-        box.setWindowTitle("Mise à jour disponible")
-        box.setText(f"<b>RT4D Programmer {info['version']}</b> est disponible "
-                    f"(vous avez la {__version__}).")
+        box.setWindowTitle(tr("Mise à jour disponible"))
+        box.setText(tr('<b>RT4D Programmer {0}</b> est disponible (vous avez la {1}).').format(info['version'], __version__))
         box.setInformativeText((notes + "\n\n" if notes else "") +
-                               ("Le logiciel sera fermé, mis à jour puis relancé automatiquement."
+                               (tr("Le logiciel sera fermé, mis à jour puis relancé automatiquement.")
                                 if updater.can_self_update() and info.get("url") else
-                                "La page de téléchargement va s'ouvrir."))
-        b_now = box.addButton("Mettre à jour maintenant", QMessageBox.AcceptRole)
-        box.addButton("Plus tard", QMessageBox.RejectRole)
-        b_skip = box.addButton("Ignorer cette version", QMessageBox.DestructiveRole) if not manual else None
+                                tr("La page de téléchargement va s'ouvrir.")))
+        b_now = box.addButton(tr("Mettre à jour maintenant"), QMessageBox.AcceptRole)
+        box.addButton(tr("Plus tard"), QMessageBox.RejectRole)
+        b_skip = box.addButton(tr("Ignorer cette version"), QMessageBox.DestructiveRole) if not manual else None
         box.setDefaultButton(b_now)
         box.exec()
         if b_skip is not None and box.clickedButton() is b_skip:
@@ -1433,9 +1454,9 @@ class MainWindow(QMainWindow):
             return
         if not self.confirm_discard():
             return
-        self._upd_dialog = QProgressDialog(f"Téléchargement de RT4D Programmer {info['version']}…",
-                                           "Annuler", 0, 100, self)
-        self._upd_dialog.setWindowTitle("Mise à jour")
+        self._upd_dialog = QProgressDialog(tr('Téléchargement de RT4D Programmer {0}…').format(info['version']),
+                                           tr("Annuler"), 0, 100, self)
+        self._upd_dialog.setWindowTitle(tr("Mise à jour"))
         self._upd_dialog.setWindowModality(Qt.WindowModal)
         self._upd_dialog.setMinimumDuration(0)
         self._upd_dialog.canceled.connect(self.upd.cancel)
@@ -1445,7 +1466,7 @@ class MainWindow(QMainWindow):
     def on_update_progress(self, done, total):
         dlg = self._upd_dialog
         if dlg and total:
-            dlg.setLabelText(f"Téléchargement… {done / 1e6:.1f} / {total / 1e6:.1f} Mo")
+            dlg.setLabelText(tr('Téléchargement… {0:.1f} / {1:.1f} Mo').format(done / 1000000.0, total / 1000000.0))
             dlg.setValue(min(99, int(done * 100 / total)))
 
     def on_update_downloaded(self, path):
@@ -1454,18 +1475,17 @@ class MainWindow(QMainWindow):
             self._upd_dialog = None
         if isinstance(path, Exception):
             if "annulé" not in str(path):
-                if QMessageBox.question(self, "Mise à jour",
-                                        f"Le téléchargement a échoué.\n\n{path}\n\n"
-                                        "Ouvrir la page de téléchargement ?") == QMessageBox.Yes:
+                if QMessageBox.question(self, tr("Mise à jour"),
+                                        tr('Le téléchargement a échoué.\n\n{0}\n\nOuvrir la page de téléchargement ?').format(path)) == QMessageBox.Yes:
                     self.open_releases_page()
             return
         try:
             updater.install_and_restart(path)
         except Exception as e:
-            QMessageBox.warning(self, "Mise à jour", f"L'installation n'a pas pu démarrer.\n\n{e}")
+            QMessageBox.warning(self, tr("Mise à jour"), tr("L'installation n'a pas pu démarrer.\n\n{0}").format(e))
             return
         self.dirty = False
-        self.log("Mise à jour : redémarrage de RT4D Programmer…")
+        self.log(tr("Mise à jour : redémarrage de RT4D Programmer…"))
         QApplication.quit()
 
     # -- sauvegarde Nextcloud --
@@ -1485,18 +1505,13 @@ class MainWindow(QMainWindow):
 
     def show_help(self):
         box = QMessageBox(self)
-        box.setWindowTitle("Mode d'emploi")
+        box.setWindowTitle(tr("Mode d'emploi"))
         box.setTextFormat(Qt.RichText)
         box.setText(HELP)
         box.exec()
 
     def about(self):
-        QMessageBox.about(self, "À propos", f"""<h3>{APP_NAME} {__version__}</h3>
-<p>Programmation du Radtel RT-4D (firmware REFW) sous Windows et Linux.</p>
-<p>Réalisé pour F4JCF. Licence GPL v3.</p>
-<p>Protocole série d'après les outils de Dual Tachyon (licence Apache 2.0).
-Carte mémoire du codeplug documentée par le projet RT4D Editor (jcalado).</p>
-<p><b>Aucune garantie</b> : faites toujours une sauvegarde avant d'écrire ou de flasher.</p>""")
+        QMessageBox.about(self, tr("À propos"), tr("<h3>{0} {1}</h3>\n<p>Programmation du Radtel RT-4D (firmware REFW) sous Windows et Linux.</p>\n<p>Réalisé pour F4JCF. Licence GPL v3.</p>\n<p>Protocole série d'après les outils de Dual Tachyon (licence Apache 2.0).\nCarte mémoire du codeplug documentée par le projet RT4D Editor (jcalado).</p>\n<p><b>Aucune garantie</b> : faites toujours une sauvegarde avant d'écrire ou de flasher.</p>").format(APP_NAME, __version__))
 
     def closeEvent(self, ev):
         if self.confirm_discard():
@@ -1508,7 +1523,7 @@ Carte mémoire du codeplug documentée par le projet RT4D Editor (jcalado).</p>
 def main():
     if "--installer-menu" in sys.argv:          # utilisé par install.sh (Linux)
         linux_desktop.install(desktop_shortcut="--bureau" in sys.argv)
-        print("RT4D Programmer : icône et entrée de menu installées.")
+        print(tr("RT4D Programmer : icône et entrée de menu installées."))
         return
     if sys.platform.startswith("linux") and getattr(sys, "frozen", False):
         linux_desktop.install()                   # icône + menu des applications
@@ -1516,6 +1531,11 @@ def main():
     app.setApplicationName(APP_NAME)
     app.setDesktopFileName(linux_desktop.APP_ID)
     app.setStyle("Fusion")
+    from PySide6.QtCore import QLibraryInfo, QTranslator
+    qt_tr = QTranslator(app)          # boutons standard de Qt (Oui/Non, Annuler, boîtes de fichiers…)
+    if i18n.current() != i18n.DEFAULT and qt_tr.load(
+            "qtbase_" + i18n.current(), QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
+        app.installTranslator(qt_tr)
     icon = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(__file__))), "icon.png")
     if os.path.exists(icon):
         app.setWindowIcon(QIcon(icon))

@@ -1,5 +1,6 @@
 """Fenêtre « Réglages des modes F4JCF » (Radio → Réglages des modes F4JCF), idée n°30."""
 from __future__ import annotations
+from .i18n import tr
 
 import os
 
@@ -14,11 +15,11 @@ from . import radio_ops
 from .codeplug import fmt_mhz
 
 INFO = (
-    "Réglages de départ des modes du <b>firmware F4JCF15</b> (ou plus récent). Ils sont rangés dans "
+    tr("Réglages de départ des modes du <b>firmware F4JCF15</b> (ou plus récent). Ils sont rangés dans "
     "la mémoire du poste, à côté du logo de démarrage (le logo est relu et réécrit à l'identique). "
     "Le poste les prend en compte <b>au prochain allumage</b>. Un poste sans F4JCF15 les ignore.<br>"
     "Lisez d'abord la radio, modifiez, puis écrivez. Le secteur d'origine est enregistré sur "
-    "l'ordinateur avant chaque écriture.")
+    "l'ordinateur avant chaque écriture."))
 
 
 class F4SetDialog(QDialog):
@@ -26,18 +27,18 @@ class F4SetDialog(QDialog):
         super().__init__(main)
         self.main = main
         self.sector = None                  # secteur lu dans la radio (logo + réglages)
-        self.setWindowTitle("Réglages des modes F4JCF")
+        self.setWindowTitle(tr("Réglages des modes F4JCF"))
         self.resize(640, 640)
         v = QVBoxLayout(self)
         lab = QLabel(INFO)
         lab.setWordWrap(True)
         lab.setTextFormat(Qt.RichText)
         v.addWidget(lab)
-        self.state = QLabel("Pas encore lu : valeurs d'origine affichées.")
+        self.state = QLabel(tr("Pas encore lu : valeurs d'origine affichées."))
         self.state.setWordWrap(True)
         v.addWidget(self.state)
 
-        g = QGroupBox("SATER — canaux des touches 1 à 4")
+        g = QGroupBox(tr("SATER — canaux des touches 1 à 4"))
         f = QFormLayout(g)
         self.ch = []
         self.ch_lab = []
@@ -53,50 +54,50 @@ class F4SetDialog(QDialog):
             row.addWidget(lb, 1)
             self.ch.append(sp)
             self.ch_lab.append(lb)
-            f.addRow(f"Touche {i + 1}", row)
-        f.addRow(QLabel("<i>D'origine : " + FS.describe_default_channels() + ".</i>"))
+            f.addRow(tr('Touche {0}').format(i + 1), row)
+        f.addRow(QLabel(tr("<i>D'origine : ") + FS.describe_default_channels() + ".</i>"))
         v.addWidget(g)
 
-        g = QGroupBox("Balise d'exercice — valeurs au lancement (les touches changent ensuite)")
+        g = QGroupBox(tr("Balise d'exercice — valeurs au lancement (les touches changent ensuite)"))
         f = QFormLayout(g)
         self.call = QLineEdit()
         self.call.setMaxLength(8)
-        self.call.setPlaceholderText("vide = début du « Nom radio »")
+        self.call.setPlaceholderText(tr("vide = début du « Nom radio »"))
         self.call.textEdited.connect(lambda t: self.call.setText(
             "".join(c for c in t.upper() if c.isascii() and c.isalnum())))
-        f.addRow("Indicatif envoyé en morse", self.call)
+        f.addRow(tr("Indicatif envoyé en morse"), self.call)
         self.cycle = QSpinBox(); self.cycle.setRange(10, 999); self.cycle.setSuffix(" s")
-        f.addRow("Intervalle entre deux émissions", self.cycle)
+        f.addRow(tr("Intervalle entre deux émissions"), self.cycle)
         self.long = QSpinBox(); self.long.setRange(0, 20); self.long.setSuffix(" s")
         self.long.setSpecialValueText("aucun")
-        f.addRow("Ton long après l'indicatif", self.long)
+        f.addRow(tr("Ton long après l'indicatif"), self.long)
         self.tone = QSpinBox(); self.tone.setRange(300, 2500); self.tone.setSingleStep(50)
-        self.tone.setSuffix(" Hz")
-        f.addRow("Hauteur du ton", self.tone)
+        self.tone.setSuffix(tr(" Hz"))
+        f.addRow(tr("Hauteur du ton"), self.tone)
         self.num = QSpinBox(); self.num.setRange(0, 5); self.num.setSpecialValueText("aucun")
-        f.addRow("Numéro de balise (tops courts)", self.num)
-        f.addRow(QLabel("<i>Sécurités inchangées : 144-146 / 430-440 MHz, puissance basse, "
-                        "25 s d'émission au plus, rien avant l'appui sur 5.</i>"))
+        f.addRow(tr("Numéro de balise (tops courts)"), self.num)
+        f.addRow(QLabel(tr("<i>Sécurités inchangées : 144-146 / 430-440 MHz, puissance basse, "
+                        "25 s d'émission au plus, rien avant l'appui sur 5.</i>")))
         v.addWidget(g)
 
-        g = QGroupBox("Rappel d'indicatif")
+        g = QGroupBox(tr("Rappel d'indicatif"))
         f = QFormLayout(g)
-        self.rappel = QSpinBox(); self.rappel.setRange(0, 60); self.rappel.setSuffix(" min")
+        self.rappel = QSpinBox(); self.rappel.setRange(0, 60); self.rappel.setSuffix(tr(" min"))
         self.rappel.setSpecialValueText("arrêt")
-        f.addRow("Double bip après une émission, au bout de", self.rappel)
+        f.addRow(tr("Double bip après une émission, au bout de"), self.rappel)
         v.addWidget(g)
 
         row = QHBoxLayout()
-        for text, fn in (("Lire la radio", self.read), ("Écrire dans la radio", self.write),
-                         ("Valeurs d'origine", lambda: self.set_values(FS.F4Settings())),
-                         ("Ouvrir…", self.open_file), ("Enregistrer…", self.save_file)):
+        for text, fn in ((tr("Lire la radio"), self.read), (tr("Écrire dans la radio"), self.write),
+                         (tr("Valeurs d'origine"), lambda: self.set_values(FS.F4Settings())),
+                         (tr("Ouvrir…"), self.open_file), (tr("Enregistrer…"), self.save_file)):
             b = QPushButton(text)
             b.clicked.connect(fn)
             row.addWidget(b)
-            if text.startswith("Écrire"):
+            if fn == self.write:
                 self.wbtn = b
         v.addLayout(row)
-        b = QPushButton("Fermer")
+        b = QPushButton(tr("Fermer"))
         b.clicked.connect(self.close)
         v.addWidget(b, alignment=Qt.AlignRight)
         self.set_values(FS.F4Settings())
@@ -109,7 +110,7 @@ class F4SetDialog(QDialog):
         txt = ""
         if n and cp is not None and hasattr(cp, "channels"):
             c = cp.channels.get(n - 1)
-            txt = f"{c.name}  {fmt_mhz(c.rx)} MHz" if c else "emplacement vide dans le codeplug ouvert"
+            txt = tr('{0}  {1} MHz').format(c.name, fmt_mhz(c.rx)) if c else tr("emplacement vide dans le codeplug ouvert")
         self.ch_lab[i].setText(txt)
 
     def set_values(self, s: FS.F4Settings):
@@ -136,44 +137,43 @@ class F4SetDialog(QDialog):
         if not port:
             return
         from .gui import TaskDialog
-        ok, sector = TaskDialog.run(self, "Lecture des réglages F4JCF", radio_ops.read_f4set, port)
+        ok, sector = TaskDialog.run(self, tr("Lecture des réglages F4JCF"), radio_ops.read_f4set, port)
         if not ok:
             return
         self.sector = sector
         s, st = FS.decode(sector[FS.SET_OFF:FS.SET_OFF + FS.SIZE])
         self.set_values(s)
         self.state.setText({
-            "ok": "Réglages lus dans la radio.",
-            "vide": "Aucun réglage F4JCF dans la radio : valeurs d'origine affichées.",
-            "abîmé": "Réglages de la radio illisibles (abîmés) : valeurs d'origine affichées ; "
-                     "le poste utilise lui aussi les valeurs d'origine."}[st])
+            "ok": tr("Réglages lus dans la radio."),
+            "vide": tr("Aucun réglage F4JCF dans la radio : valeurs d'origine affichées."),
+            "abîmé": tr("Réglages de la radio illisibles (abîmés) : valeurs d'origine affichées ; "
+                     "le poste utilise lui aussi les valeurs d'origine.")}[st])
         self.wbtn.setEnabled(True)
 
     def write(self):
         if self.sector is None:
-            QMessageBox.information(self, "Réglages F4JCF", "Lisez d'abord la radio.")
+            QMessageBox.information(self, tr("Réglages F4JCF"), tr("Lisez d'abord la radio."))
             return
         s = self.values()
         err = s.check()
         if err:
-            QMessageBox.warning(self, "Réglages F4JCF", "\n".join(err))
+            QMessageBox.warning(self, tr("Réglages F4JCF"), "\n".join(err))
             return
         port = self.main.port_name()
         if not port:
             return
         from .gui import TaskDialog
-        ok, bk = TaskDialog.run(self, "Écriture des réglages F4JCF", radio_ops.write_f4set, port, s,
+        ok, bk = TaskDialog.run(self, tr("Écriture des réglages F4JCF"), radio_ops.write_f4set, port, s,
                                 self.sector, self.main.backup_dir())
         if ok:
             self.sector = FS.build_sector(self.sector, s)
-            self.state.setText("Réglages écrits et vérifiés. Éteignez puis rallumez le poste pour "
-                               f"qu'il les prenne en compte. Sauvegarde : {os.path.basename(bk)}")
+            self.state.setText(tr("Réglages écrits et vérifiés. Éteignez puis rallumez le poste pour qu'il les prenne en compte. Sauvegarde : {0}").format(os.path.basename(bk)))
 
     # ── fichiers ──
     def open_file(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Réglages F4JCF", self.main.last_dir(),
-            "Réglages F4JCF ou sauvegarde (*.f4set *.bin);;Tous les fichiers (*)")
+            self, tr("Réglages F4JCF"), self.main.last_dir(),
+            tr("Réglages F4JCF ou sauvegarde (*.f4set *.bin);;Tous les fichiers (*)"))
         if not path:
             return
         data = open(path, "rb").read()
@@ -185,20 +185,20 @@ class F4SetDialog(QDialog):
             blk = data[:FS.SIZE]
         s, st = FS.decode(blk)
         if st != "ok":
-            QMessageBox.warning(self, "Réglages F4JCF", "Aucun réglage F4JCF valable dans ce fichier.")
+            QMessageBox.warning(self, tr("Réglages F4JCF"), tr("Aucun réglage F4JCF valable dans ce fichier."))
             return
         self.set_values(s)
-        self.state.setText(f"Réglages ouverts : {os.path.basename(path)} (pas encore écrits dans la radio).")
+        self.state.setText(tr('Réglages ouverts : {0} (pas encore écrits dans la radio).').format(os.path.basename(path)))
 
     def save_file(self):
         try:
             blk = self.values().encode()
         except ValueError as e:
-            QMessageBox.warning(self, "Réglages F4JCF", str(e))
+            QMessageBox.warning(self, tr("Réglages F4JCF"), str(e))
             return
-        path, _ = QFileDialog.getSaveFileName(self, "Enregistrer les réglages F4JCF",
+        path, _ = QFileDialog.getSaveFileName(self, tr("Enregistrer les réglages F4JCF"),
                                               os.path.join(self.main.last_dir(), "reglages.f4set"),
-                                              "Réglages F4JCF (*.f4set)")
+                                              tr("Réglages F4JCF (*.f4set)"))
         if path:
             with open(path, "wb") as f:
                 f.write(blk)
